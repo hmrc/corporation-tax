@@ -17,42 +17,41 @@
 package uk.gov.hmrc.corporationtax.controllers.overarching
 
 import play.api.Logging
-import play.api.libs.json.Json
+import play.api.libs.json.{JsError, JsValue, Json}
 import play.api.mvc.Results.InternalServerError
 import play.api.mvc.{Action, AnyContent, ControllerComponents, Result}
+import uk.gov.hmrc.corporationtax.controllers.actions.AuthenticatedIdentifierAction
+import uk.gov.hmrc.corporationtax.models.overarching.EnqueueLongRequest
 import uk.gov.hmrc.corporationtax.services.overarching.EnqueueLongService
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 
 import javax.inject.Inject
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, Future}
 
 class EnqueueLongController @Inject() (
   enqueueLongService: EnqueueLongService,
+  auth: AuthenticatedIdentifierAction,
   cc: ControllerComponents
 )(implicit ec: ExecutionContext)
     extends BackendController(cc)
     with Logging {
 
-  def getEnqueueLong(
-    messageIdIn: Long,
-    sender: String,
-    queue: String,
-    replyQueue: String,
-    correlationId: String,
-    filter: String,
-    key: String,
-    dataType: Int,
-    numberValue: Int
-  ): Action[AnyContent] = Action.async { implicit request =>
-    enqueueLongService
-      .getEnqueueLong(messageIdIn, sender, queue, replyQueue, correlationId, filter, key, dataType, numberValue)
-      .map { enqueue =>
-        Ok(Json.toJson(enqueue))
-      }
+  def getEnqueueLong: Action[JsValue] = auth(parse.json).async { implicit request =>
+    request.body
+      .validate[EnqueueLongRequest]
+      .fold(
+        errs => Future.successful(BadRequest(Json.obj("message" -> "Invalid Json", "errors" -> JsError.toJson(errs)))),
+        req =>
+          enqueueLongService
+            .getEnqueueLong(req)
+            .map { enqueue =>
+              Ok(Json.toJson(enqueue))
+            }
       .recover { case ex: Exception =>
         logger.error("Error while retrieving enqueue long", ex)
         InternalServerError(Json.obj("error" -> "Failed to retrieve enqueue long"))
       }
+    )
 
   }
 }
