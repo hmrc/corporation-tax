@@ -18,7 +18,7 @@ package uk.gov.hmrc.corporationtax.services.overarching
 
 import play.api.Logging
 import uk.gov.hmrc.corporationtax.connectors.overarching.EnqueueLongConnector
-import uk.gov.hmrc.corporationtax.models.overarching.Enqueue
+import uk.gov.hmrc.corporationtax.models.overarching.{Enqueue, EnqueueLongRequest}
 import uk.gov.hmrc.http.HeaderCarrier
 
 import javax.inject.Inject
@@ -28,33 +28,13 @@ class EnqueueLongService @Inject() (
   enqueueLongConnector: EnqueueLongConnector
 ) extends Logging {
 
-  def getEnqueueLong(
-    messageIdIn: Long,
-    sender: String,
-    queue: String,
-    replyQueue: String,
-    correlationId: String,
-    filter: String,
-    key: String,
-    dataType: Int,
-    numberValue: Int
-  )(implicit
+  def getEnqueueLong(request: EnqueueLongRequest)(implicit
     hc: HeaderCarrier
   ): Future[Enqueue] = {
     logger.info(
-      s"Calling connector for messageIdIn: $messageIdIn, sender: $sender, queue: $queue, replyQueue: $replyQueue, correlationId: $correlationId, filter: $filter, key: $key, dataType: $dataType, numberValue: $numberValue"
+      s"Calling connector for EnqueueLongRequest - messageIdIn: ${request.messageIdIn}, sender: ${request.sender}, queue: ${request.queue}, replyQueue: ${request.replyQueue}, correlationId: ${request.correlationId}, filter: ${request.filter}, key: ${request.key}, dataType: ${request.dataType}, numberValue: ${request.numberValue}"
     )
 
-    enqueueLongConnector.getEnqueueLong(
-      messageIdIn,
-      sender,
-      queue,
-      replyQueue,
-      correlationId,
-      filter,
-      key,
-      dataType,
-      numberValue
-    )
+    enqueueLongConnector.getEnqueueLong(request)
   }
 }

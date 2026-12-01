@@ -19,7 +19,8 @@ package uk.gov.hmrc.corporationtax.connectors.overarching
 import play.api.Logging
 import uk.gov.hmrc.*
 import uk.gov.hmrc.corporationtax.config.AppConfig
-import uk.gov.hmrc.corporationtax.models.overarching.Enqueue
+import play.api.libs.json.Json
+import uk.gov.hmrc.corporationtax.models.overarching.{Enqueue, EnqueueLongRequest}
 import uk.gov.hmrc.http.HttpReads.Implicits.*
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.{HeaderCarrier, StringContextOps}
@@ -32,28 +33,19 @@ class EnqueueLongConnector @Inject() (http: HttpClientV2, appConfig: AppConfig)(
   ec: ExecutionContext
 ) extends Logging {
 
-  def getEnqueueLong(
-    messageIdIn: Long,
-    sender: String,
-    queue: String,
-    replyQueue: String,
-    correlationId: String,
-    filter: String,
-    key: String,
-    dataType: Int,
-    numberValue: Int
-  )(implicit
+  def getEnqueueLong(request: EnqueueLongRequest)(implicit
     hc: HeaderCarrier
   ): Future[Enqueue] = {
     val url: URL =
-      url"${appConfig.rdsDatacacheProxyFullUrl}/enqueue-long/$messageIdIn/$sender/$queue/$replyQueue/$correlationId/$filter/$key/$dataType/$numberValue"
+      url"${appConfig.rdsDatacacheProxyFullUrl}/enqueue-long"
 
     http
-      .get(url)
-      .execute[Enqueue]
+      .post(url)
+      .withBody(Json.toJson(request))
+      .execute[EnqueueLongRequest]
       .recover { case ex: Throwable =>
         logger.error(
-          s"Error receiving enqueue long for: $messageIdIn :: $sender :: $queue :: $replyQueue :: $correlationId :: $filter :: $key :: $dataType :: $numberValue - ${ex.getMessage}"
+          s"Error receiving enqueue long for: ${request.messageIdIn} :: ${request.sender} :: ${request.queue} :: ${request.replyQueue} :: ${request.correlationId} :: $filter :: $key :: $dataType :: $numberValue - ${ex.getMessage}"
         )
         throw new RuntimeException(ex.getMessage)
       }

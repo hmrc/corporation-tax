@@ -16,7 +16,28 @@
 
 package uk.gov.hmrc.corporationtax.models.overarching
 
-import play.api.libs.json.{Json, OFormat}
+import play.api.libs.json.*
+
+case class EnqueueLongRequest(
+                               messageIdIn: Long,
+                               sender: String,
+                               queue: String,
+                               replyQueue: String,
+                               correlationId: String,
+                               filter: String,
+                               key: String,
+                               dataType: Int,
+                               numberValue: Int
+                             )
+
+object EnqueueLongRequest {
+  private val reads: Reads[EnqueueLongRequest] = Json
+    .reads[EnqueueLongRequest]
+
+  private val writes: OWrites[EnqueueLongRequest] = Json.writes[EnqueueLongRequest]
+
+  given OFormat[EnqueueLongRequest] = OFormat(reads, writes)
+}
 
 case class Enqueue(
   messageID: Int
