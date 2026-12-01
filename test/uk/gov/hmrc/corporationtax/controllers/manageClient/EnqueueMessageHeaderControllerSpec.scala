@@ -39,7 +39,7 @@ class EnqueueMessageHeaderControllerSpec extends SpecBase {
     private val cc: ControllerComponents         = stubControllerComponents()
 
     implicit val ec: ExecutionContext                    = cc.executionContext
-    val fakeRequest: FakeRequest[AnyContentAsEmpty.type] = FakeRequest("GET", "/enqueue-message-header")
+    val fakeRequest: FakeRequest[AnyContentAsEmpty.type] = FakeRequest("POST", "/enqueue-message-header")
     val controller                                       = new EnqueueMessageHeaderController(mockService, fakeIdentifierAction, cc)
 
     val request = EnqueueMessageHeaderRequest(
@@ -54,7 +54,7 @@ class EnqueueMessageHeaderControllerSpec extends SpecBase {
 
   }
 
-  "GET /enqueue-message-header" should {
+  "POST /enqueue-message-header" should {
 
     "return 200: OK with EnqueueMessageHeaderResponse" in new Fixture {
       when(mockService.enqueueMessageHeader(any())(any[HeaderCarrier]))
