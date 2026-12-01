@@ -36,7 +36,7 @@ class EnqueueMessageHeaderControllerSpec extends SpecBase {
 
   private trait Fixture {
     val mockService: EnqueueMessageHeaderService = mock[EnqueueMessageHeaderService]
-    private val cc: ControllerComponents    = stubControllerComponents()
+    private val cc: ControllerComponents         = stubControllerComponents()
 
     implicit val ec: ExecutionContext                    = cc.executionContext
     val fakeRequest: FakeRequest[AnyContentAsEmpty.type] = FakeRequest("GET", "/enqueue-message-header")

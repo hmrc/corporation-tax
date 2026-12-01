@@ -19,12 +19,12 @@ package uk.gov.hmrc.corporationtax.models.manageClient
 import play.api.libs.json.{Json, OFormat}
 
 case class EnqueueMessageHeaderRequest(
-                               sender: String,
-                               queue: String,
-                               replyQueue: String,
-                               correlationId: String,
-                               filter: String
-                             )
+  sender: String,
+  queue: String,
+  replyQueue: String,
+  correlationId: String,
+  filter: String
+)
 
 object EnqueueMessageHeaderRequest {
   implicit val format: OFormat[EnqueueMessageHeaderRequest] = Json.format[EnqueueMessageHeaderRequest]

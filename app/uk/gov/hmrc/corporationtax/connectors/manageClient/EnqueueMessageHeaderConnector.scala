@@ -30,13 +30,13 @@ import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
 class EnqueueMessageHeaderConnector @Inject() (
-                                       http: HttpClientV2,
-                                       appConfig: AppConfig
-                                     )(implicit ec: ExecutionContext)
-  extends Logging {
+  http: HttpClientV2,
+  appConfig: AppConfig
+)(implicit ec: ExecutionContext)
+    extends Logging {
 
   def enqueueMessageHeader(request: EnqueueMessageHeaderRequest)(implicit
-                                               hc: HeaderCarrier
+    hc: HeaderCarrier
   ): Future[EnqueueMessageHeaderResponse] = {
 
     val url: URL =

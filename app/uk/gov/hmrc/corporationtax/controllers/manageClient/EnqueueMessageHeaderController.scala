@@ -29,19 +29,23 @@ import javax.inject.Inject
 import scala.concurrent.ExecutionContext
 
 class EnqueueMessageHeaderController @Inject() (
-                                        enqueueMessageHeaderService: EnqueueMessageHeaderService,
-                                        identify: IdentifierAction,
-                                        cc: ControllerComponents
-                                      )(implicit ec: ExecutionContext)
-  extends BackendController(cc)
+  enqueueMessageHeaderService: EnqueueMessageHeaderService,
+  identify: IdentifierAction,
+  cc: ControllerComponents
+)(implicit ec: ExecutionContext)
+    extends BackendController(cc)
     with Logging {
 
   def enqueueMessageHeader: Action[AnyContent] = identify.async { implicit request =>
-    //TODO update when implementing higher business functions
+    // TODO update when implementing higher business functions
     val enqueueMessageHeaderRequest = EnqueueMessageHeaderRequest(
-      sender = "Portal", queue = "AGTAUTH", replyQueue = "", correlationId = "", filter = "RemoveClient"
+      sender = "Portal",
+      queue = "AGTAUTH",
+      replyQueue = "",
+      correlationId = "",
+      filter = "RemoveClient"
     )
-    
+
     enqueueMessageHeaderService
       .enqueueMessageHeader(enqueueMessageHeaderRequest)
       .map { enqueue =>
