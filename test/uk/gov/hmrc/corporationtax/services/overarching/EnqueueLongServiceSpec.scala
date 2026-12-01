@@ -47,37 +47,26 @@ class EnqueueLongServiceSpec extends AnyWordSpec with Matchers with ScalaFutures
   "getEnqueueLong" should {
 
     "delegate to connector and successfully return enqueue long" in new Setup {
-      when(
-        mockConnector.getEnqueueLong(any(), any(), any(), any(), any(), any(), any(), any(), any())(any[HeaderCarrier])
-      )
-        .thenReturn(Future.successful(enqueue))
+      when(mockConnector.getEnqueueLong(any())(any[HeaderCarrier])).thenReturn(Future.successful(enqueue))
 
-      val result = service
-        .getEnqueueLong(12345, "sender1", "queue1", "replyQueue1", "correlationId1", "filter1", "key1", 1, 1010)
-        .futureValue
+      val result = service.getEnqueueLong(enqueueLongRequest).futureValue
 
       result shouldBe enqueue
 
-      verify(mockConnector)
-        .getEnqueueLong(12345, "sender1", "queue1", "replyQueue1", "correlationId1", "filter1", "key1", 1, 1010)
+      verify(mockConnector).getEnqueueLong(enqueueLongRequest)
     }
 
     "propagate any errors or exceptions from connector" in new Setup {
-      when(
-        mockConnector.getEnqueueLong(any(), any(), any(), any(), any(), any(), any(), any(), any())(any[HeaderCarrier])
-      )
+      when(mockConnector.getEnqueueLong(any())(any[HeaderCarrier]))
         .thenReturn(Future.failed(new RuntimeException("error")))
 
       val ex = intercept[RuntimeException] {
-        service
-          .getEnqueueLong(65789, "sender2", "queue2", "replyQueue2", "correlationId2", "filter2", "key2", 2, 2020)
-          .futureValue
+        service.getEnqueueLong(enqueueLongRequest).futureValue
       }
 
       ex.getMessage should include("error")
 
-      verify(mockConnector)
-        .getEnqueueLong(65789, "sender2", "queue2", "replyQueue2", "correlationId2", "filter2", "key2", 2, 2020)
+      verify(mockConnector).getEnqueueLong(enqueueLongRequest)
     }
   }
 

@@ -19,8 +19,8 @@ package uk.gov.hmrc.corporationtax.controllers.overarching
 import play.api.Logging
 import play.api.libs.json.{JsError, JsValue, Json}
 import play.api.mvc.Results.InternalServerError
-import play.api.mvc.{Action, AnyContent, ControllerComponents, Result}
-import uk.gov.hmrc.corporationtax.controllers.actions.AuthenticatedIdentifierAction
+import play.api.mvc.{Action, ControllerComponents, Result}
+import uk.gov.hmrc.corporationtax.controllers.actions.IdentifierAction
 import uk.gov.hmrc.corporationtax.models.overarching.EnqueueLongRequest
 import uk.gov.hmrc.corporationtax.services.overarching.EnqueueLongService
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
@@ -30,13 +30,13 @@ import scala.concurrent.{ExecutionContext, Future}
 
 class EnqueueLongController @Inject() (
   enqueueLongService: EnqueueLongService,
-  auth: AuthenticatedIdentifierAction,
+  identify: IdentifierAction,
   cc: ControllerComponents
 )(implicit ec: ExecutionContext)
     extends BackendController(cc)
     with Logging {
 
-  def getEnqueueLong: Action[JsValue] = auth(parse.json).async { implicit request =>
+  def getEnqueueLong: Action[JsValue] = identify(parse.json).async { implicit request =>
     request.body
       .validate[EnqueueLongRequest]
       .fold(
@@ -47,11 +47,11 @@ class EnqueueLongController @Inject() (
             .map { enqueue =>
               Ok(Json.toJson(enqueue))
             }
-      .recover { case ex: Exception =>
-        logger.error("Error while retrieving enqueue long", ex)
-        InternalServerError(Json.obj("error" -> "Failed to retrieve enqueue long"))
-      }
-    )
+            .recover { case ex: Exception =>
+              logger.error("Error while retrieving enqueue long", ex)
+              InternalServerError(Json.obj("error" -> "Failed to retrieve enqueue long"))
+            }
+      )
 
   }
 }

@@ -16,11 +16,36 @@
 
 package uk.gov.hmrc.corporationtax.testdata.overarching
 
-import uk.gov.hmrc.corporationtax.models.overarching.Enqueue
+import play.api.libs.json.Json
+import uk.gov.hmrc.corporationtax.models.overarching.{Enqueue, EnqueueLongRequest}
 
 trait EnqueueHelper {
 
   val enqueue: Enqueue = Enqueue(
     messageID = 12345
+  )
+
+  val enqueueLongRequest = EnqueueLongRequest(
+    messageIdIn = 12345,
+    sender = "sender1",
+    queue = "queue1",
+    replyQueue = "replyQueue1",
+    correlationId = "correlationId1",
+    filter = "filter1",
+    key = "key1",
+    dataType = 1,
+    numberValue = 1010
+  )
+
+  val enqueueLongJsonRequest = Json.obj(
+    "messageIdIn" -> 12345,
+    "sender" -> "sender1",
+    "queue" -> "queue1",
+    "replyQueue" -> "replyQueue1",
+    "correlationId" -> "correlationId1",
+    "filter" -> "filter1",
+    "key" -> "key1",
+    "dataType" -> 1,
+    "numberValue" -> 1010
   )
 }

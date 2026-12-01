@@ -63,4 +63,4 @@ GET        /clients-by-agent-own-ref/:clientId                                  
 
 # Overarching Routes
 POST       /enqueue-message-header                                              uk.gov.hmrc.corporationtax.controllers.manageClient.EnqueueMessageHeaderController.enqueueMessageHeader()
-GET        /enqueue-long                                                        uk.gov.hmrc.corporationtax.controllers.overarching.EnqueueLongController.getEnqueueLong()
+POST       /enqueue-long                                                       uk.gov.hmrc.corporationtax.controllers.overarching.EnqueueLongController.getEnqueueLong()

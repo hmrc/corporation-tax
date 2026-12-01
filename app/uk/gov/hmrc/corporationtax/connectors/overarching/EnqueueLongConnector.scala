@@ -17,9 +17,10 @@
 package uk.gov.hmrc.corporationtax.connectors.overarching
 
 import play.api.Logging
+import play.api.libs.json.Json
+import play.api.libs.ws.JsonBodyWritables.writeableOf_JsValue
 import uk.gov.hmrc.*
 import uk.gov.hmrc.corporationtax.config.AppConfig
-import play.api.libs.json.Json
 import uk.gov.hmrc.corporationtax.models.overarching.{Enqueue, EnqueueLongRequest}
 import uk.gov.hmrc.http.HttpReads.Implicits.*
 import uk.gov.hmrc.http.client.HttpClientV2
@@ -42,10 +43,10 @@ class EnqueueLongConnector @Inject() (http: HttpClientV2, appConfig: AppConfig)(
     http
       .post(url)
       .withBody(Json.toJson(request))
-      .execute[EnqueueLongRequest]
+      .execute[Enqueue]
       .recover { case ex: Throwable =>
         logger.error(
-          s"Error receiving enqueue long for: ${request.messageIdIn} :: ${request.sender} :: ${request.queue} :: ${request.replyQueue} :: ${request.correlationId} :: $filter :: $key :: $dataType :: $numberValue - ${ex.getMessage}"
+          s"Error receiving enqueue long for: ${request.messageIdIn} :: ${request.sender} :: ${request.queue} :: ${request.replyQueue} :: ${request.correlationId} :: ${request.filter} :: ${request.key} :: ${request.dataType} :: ${request.numberValue} - ${ex.getMessage}"
         )
         throw new RuntimeException(ex.getMessage)
       }
