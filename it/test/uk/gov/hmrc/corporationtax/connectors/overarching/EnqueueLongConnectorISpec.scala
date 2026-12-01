@@ -21,6 +21,7 @@ import org.scalatest.BeforeAndAfterEach
 import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
 import org.scalatest.matchers.must.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+import play.api.libs.json.Json
 import play.api.http.Status.*
 import uk.gov.hmrc.corporationtax.config.AppConfig
 import uk.gov.hmrc.corporationtax.itutils.ApplicationWithWiremock
@@ -43,12 +44,12 @@ class EnqueueLongConnectorISpec
 
   "getEnqueueLong" should {
 
-    def url(messageIdIn: Long, sender: String, queue: String, replyQueue: String, correlationId: String, filter: String, key: String, dataType: Int, numberValue: Int) =
-      s"${appConfig.rdsDatacacheProxyEndpoint}/enqueue-long/$messageIdIn/$sender/$queue/$replyQueue/$correlationId/$filter/$key/$dataType/$numberValue"
+    def url = s"${appConfig.rdsDatacacheProxyEndpoint}/enqueue-long"
 
     "return successful response of all enqueue long" in {
       stubFor(
-        get(urlEqualTo(url(12345, "sender1", "queue1", "replyQueue1", "correlationId1", "filter1", "key1", 1, 1010)))
+        post(urlPathEqualTo(url))
+          .withRequestBody(equalToJson(Json.stringify(Json.toJson(enqueueLongJsonRequest))))
           .willReturn(
             aResponse()
               .withStatus(OK)
@@ -61,13 +62,14 @@ class EnqueueLongConnectorISpec
           )
       )
 
-      val result = connector.getEnqueueLong(12345, "sender1", "queue1", "replyQueue1", "correlationId1", "filter1", "key1", 1, 1010).futureValue
+      val result = connector.getEnqueueLong(enqueueLongRequest).futureValue
       result mustBe enqueue
     }
 
     "return INTERNAL_ERROR when service failed" in {
       stubFor(
-        get(urlEqualTo(url(65789, "sender2", "queue2", "replyQueue2", "correlationId2", "filter2", "key2", 2, 2020)))
+        post(urlPathEqualTo(url))
+          .withRequestBody(equalToJson(Json.stringify(Json.toJson(enqueueLongJsonRequest))))
           .willReturn(
             aResponse()
               .withStatus(INTERNAL_SERVER_ERROR)
@@ -80,7 +82,7 @@ class EnqueueLongConnectorISpec
       )
 
       val ex = intercept[Exception] {
-        connector.getEnqueueLong(65789, "sender2", "queue2", "replyQueue2", "correlationId2", "filter2", "key2", 2, 2020).futureValue
+        connector.getEnqueueLong(enqueueLongRequest).futureValue
       }
       ex.getMessage.toLowerCase must include("error")
     }

@@ -19,16 +19,16 @@ package uk.gov.hmrc.corporationtax.models.overarching
 import play.api.libs.json.*
 
 case class EnqueueLongRequest(
-                               messageIdIn: Long,
-                               sender: String,
-                               queue: String,
-                               replyQueue: String,
-                               correlationId: String,
-                               filter: String,
-                               key: String,
-                               dataType: Int,
-                               numberValue: Int
-                             )
+  messageIdIn: Long,
+  sender: String,
+  queue: String,
+  replyQueue: String,
+  correlationId: String,
+  filter: String,
+  key: String,
+  dataType: Int,
+  numberValue: Int
+)
 
 object EnqueueLongRequest {
   private val reads: Reads[EnqueueLongRequest] = Json

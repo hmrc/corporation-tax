@@ -21,7 +21,7 @@ import org.mockito.Mockito.{verify, when}
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatestplus.mockito.MockitoSugar.mock
 import play.api.http.Status
-import play.api.libs.json.Json
+import play.api.libs.json.{JsValue, Json}
 import play.api.mvc.Result
 import play.api.test.Helpers.*
 import play.api.test.{FakeRequest, Helpers}
@@ -40,87 +40,42 @@ class EnqueueLongControllerSpec extends SpecBase with EnqueueHelper {
     val cc                            = Helpers.stubControllerComponents()
     implicit val ec: ExecutionContext = cc.executionContext
 
-    val fakeRequest = FakeRequest("GET", "/enqueue-long")
+    def jsonRequest(body: JsValue): FakeRequest[JsValue] =
+      FakeRequest(POST, "/enqueue-long")
+        .withHeaders(CONTENT_TYPE -> JSON, ACCEPT -> JSON)
+        .withBody(body)
 
     val controller =
-      new EnqueueLongController(mockService, Helpers.stubControllerComponents())
+      new EnqueueLongController(mockService, fakeIdentifierAction, Helpers.stubControllerComponents())
   }
 
-  "GET /enqueue-long" should {
+  "POST /enqueue-long" should {
 
     "return 200 and a successful response of enqueue long " in new Setup {
-      when(
-        mockService.getEnqueueLong(any(), any(), any(), any(), any(), any(), any(), any(), any())(any[HeaderCarrier])
-      )
-        .thenReturn(Future.successful(enqueue))
+      when(mockService.getEnqueueLong(any())(any[HeaderCarrier])).thenReturn(Future.successful(enqueue))
 
-      val result: Future[Result] = controller.getEnqueueLong(
-        12345,
-        "sender1",
-        "queue1",
-        "replyQueue1",
-        "correlationId1",
-        "filter1",
-        "key1",
-        1,
-        1010
-      )(fakeRequest)
-      status(result) shouldBe Status.OK
+      val request: FakeRequest[JsValue] = jsonRequest(Json.toJson(enqueueLongRequest))
 
+      val result: Future[Result] = controller.getEnqueueLong()(request)
+
+      status(result)        shouldBe Status.OK
       contentAsJson(result) shouldBe Json.toJson(enqueue)
 
-      verify(mockService)
-        .getEnqueueLong(
-          eqTo(12345L),
-          eqTo("sender1"),
-          eqTo("queue1"),
-          eqTo("replyQueue1"),
-          eqTo("correlationId1"),
-          eqTo("filter1"),
-          eqTo("key1"),
-          eqTo(1),
-          eqTo(1010)
-        )(
-          any[HeaderCarrier]
-        )
+      verify(mockService).getEnqueueLong(eqTo(enqueueLongRequest))(any[HeaderCarrier])
     }
 
     "return 500 INTERNAL_SERVER_ERROR" in new Setup {
-      when(
-        mockService.getEnqueueLong(any(), any(), any(), any(), any(), any(), any(), any(), any())(any[HeaderCarrier])
-      )
+      when(mockService.getEnqueueLong(any())(any[HeaderCarrier]))
         .thenReturn(Future.failed(new RuntimeException("error")))
 
-      val result: Future[Result] =
-        controller.getEnqueueLong(
-          65789,
-          "sender2",
-          "queue2",
-          "replyQueue2",
-          "correlationId2",
-          "filter2",
-          "key2",
-          2,
-          2020
-        )(fakeRequest)
-      status(result) shouldBe Status.INTERNAL_SERVER_ERROR
+      val request: FakeRequest[JsValue] = jsonRequest(Json.toJson(enqueueLongRequest))
 
+      val result: Future[Result] = controller.getEnqueueLong()(request)
+
+      status(result)                               shouldBe Status.INTERNAL_SERVER_ERROR
       (contentAsJson(result) \ "error").as[String] shouldBe "Failed to retrieve enqueue long"
 
-      verify(mockService)
-        .getEnqueueLong(
-          eqTo(65789L),
-          eqTo("sender2"),
-          eqTo("queue2"),
-          eqTo("replyQueue2"),
-          eqTo("correlationId2"),
-          eqTo("filter2"),
-          eqTo("key2"),
-          eqTo(2),
-          eqTo(2020)
-        )(
-          any[HeaderCarrier]
-        )
+      verify(mockService).getEnqueueLong(eqTo(enqueueLongRequest))(any[HeaderCarrier])
     }
   }
 }
