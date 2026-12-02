@@ -52,30 +52,30 @@ class EnqueueLongControllerSpec extends SpecBase with EnqueueHelper {
   "POST /enqueue-long" should {
 
     "return 200 and a successful response of enqueue long " in new Setup {
-      when(mockService.getEnqueueLong(any())(any[HeaderCarrier])).thenReturn(Future.successful(enqueue))
+      when(mockService.postEnqueueLong(any())(any[HeaderCarrier])).thenReturn(Future.successful(enqueue))
 
       val request: FakeRequest[JsValue] = jsonRequest(Json.toJson(enqueueLongRequest))
 
-      val result: Future[Result] = controller.getEnqueueLong()(request)
+      val result: Future[Result] = controller.postEnqueueLong()(request)
 
       status(result)        shouldBe Status.OK
       contentAsJson(result) shouldBe Json.toJson(enqueue)
 
-      verify(mockService).getEnqueueLong(eqTo(enqueueLongRequest))(any[HeaderCarrier])
+      verify(mockService).postEnqueueLong(eqTo(enqueueLongRequest))(any[HeaderCarrier])
     }
 
     "return 500 INTERNAL_SERVER_ERROR" in new Setup {
-      when(mockService.getEnqueueLong(any())(any[HeaderCarrier]))
+      when(mockService.postEnqueueLong(any())(any[HeaderCarrier]))
         .thenReturn(Future.failed(new RuntimeException("error")))
 
       val request: FakeRequest[JsValue] = jsonRequest(Json.toJson(enqueueLongRequest))
 
-      val result: Future[Result] = controller.getEnqueueLong()(request)
+      val result: Future[Result] = controller.postEnqueueLong()(request)
 
       status(result)                               shouldBe Status.INTERNAL_SERVER_ERROR
       (contentAsJson(result) \ "error").as[String] shouldBe "Failed to retrieve enqueue long"
 
-      verify(mockService).getEnqueueLong(eqTo(enqueueLongRequest))(any[HeaderCarrier])
+      verify(mockService).postEnqueueLong(eqTo(enqueueLongRequest))(any[HeaderCarrier])
     }
   }
 }

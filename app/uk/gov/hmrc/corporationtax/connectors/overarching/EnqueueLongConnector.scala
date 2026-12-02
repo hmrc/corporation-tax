@@ -34,7 +34,7 @@ class EnqueueLongConnector @Inject() (http: HttpClientV2, appConfig: AppConfig)(
   ec: ExecutionContext
 ) extends Logging {
 
-  def getEnqueueLong(request: EnqueueLongRequest)(implicit
+  def postEnqueueLong(request: EnqueueLongRequest)(implicit
     hc: HeaderCarrier
   ): Future[Enqueue] = {
     val url: URL =

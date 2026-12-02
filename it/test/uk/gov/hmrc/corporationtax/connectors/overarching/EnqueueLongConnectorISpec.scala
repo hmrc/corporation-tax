@@ -42,7 +42,7 @@ class EnqueueLongConnectorISpec
   implicit private val appConfig: AppConfig = app.injector.instanceOf[AppConfig]
   private val connector: EnqueueLongConnector = app.injector.instanceOf[EnqueueLongConnector]
 
-  "getEnqueueLong" should {
+  "postEnqueueLong" should {
 
     def url = s"${appConfig.rdsDatacacheProxyEndpoint}/enqueue-long"
 
@@ -62,7 +62,7 @@ class EnqueueLongConnectorISpec
           )
       )
 
-      val result = connector.getEnqueueLong(enqueueLongRequest).futureValue
+      val result = connector.postEnqueueLong(enqueueLongRequest).futureValue
       result mustBe enqueue
     }
 
@@ -82,7 +82,7 @@ class EnqueueLongConnectorISpec
       )
 
       val ex = intercept[Exception] {
-        connector.getEnqueueLong(enqueueLongRequest).futureValue
+        connector.postEnqueueLong(enqueueLongRequest).futureValue
       }
       ex.getMessage.toLowerCase must include("error")
     }
