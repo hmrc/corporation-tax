@@ -19,7 +19,7 @@ package uk.gov.hmrc.corporationtax.models.overarching
 import play.api.libs.json.*
 
 case class EnqueueLongRequest(
-  messageIdIn: Long,
+  messageIdIn: Int,
   sender: String,
   queue: String,
   replyQueue: String,

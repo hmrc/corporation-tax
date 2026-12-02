@@ -28,13 +28,13 @@ class EnqueueLongService @Inject() (
   enqueueLongConnector: EnqueueLongConnector
 ) extends Logging {
 
-  def getEnqueueLong(request: EnqueueLongRequest)(implicit
+  def postEnqueueLong(request: EnqueueLongRequest)(implicit
     hc: HeaderCarrier
   ): Future[Enqueue] = {
     logger.info(
       s"Calling connector for EnqueueLongRequest - messageIdIn: ${request.messageIdIn}, sender: ${request.sender}, queue: ${request.queue}, replyQueue: ${request.replyQueue}, correlationId: ${request.correlationId}, filter: ${request.filter}, key: ${request.key}, dataType: ${request.dataType}, numberValue: ${request.numberValue}"
     )
 
-    enqueueLongConnector.getEnqueueLong(request)
+    enqueueLongConnector.postEnqueueLong(request)
   }
 }

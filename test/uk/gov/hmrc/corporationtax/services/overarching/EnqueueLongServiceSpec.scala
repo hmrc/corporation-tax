@@ -44,29 +44,29 @@ class EnqueueLongServiceSpec extends AnyWordSpec with Matchers with ScalaFutures
     val service                             = new EnqueueLongService(mockConnector)
   }
 
-  "getEnqueueLong" should {
+  "postEnqueueLong" should {
 
     "delegate to connector and successfully return enqueue long" in new Setup {
-      when(mockConnector.getEnqueueLong(any())(any[HeaderCarrier])).thenReturn(Future.successful(enqueue))
+      when(mockConnector.postEnqueueLong(any())(any[HeaderCarrier])).thenReturn(Future.successful(enqueue))
 
-      val result = service.getEnqueueLong(enqueueLongRequest).futureValue
+      val result = service.postEnqueueLong(enqueueLongRequest).futureValue
 
       result shouldBe enqueue
 
-      verify(mockConnector).getEnqueueLong(enqueueLongRequest)
+      verify(mockConnector).postEnqueueLong(enqueueLongRequest)
     }
 
     "propagate any errors or exceptions from connector" in new Setup {
-      when(mockConnector.getEnqueueLong(any())(any[HeaderCarrier]))
+      when(mockConnector.postEnqueueLong(any())(any[HeaderCarrier]))
         .thenReturn(Future.failed(new RuntimeException("error")))
 
       val ex = intercept[RuntimeException] {
-        service.getEnqueueLong(enqueueLongRequest).futureValue
+        service.postEnqueueLong(enqueueLongRequest).futureValue
       }
 
       ex.getMessage should include("error")
 
-      verify(mockConnector).getEnqueueLong(enqueueLongRequest)
+      verify(mockConnector).postEnqueueLong(enqueueLongRequest)
     }
   }
 
