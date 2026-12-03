@@ -24,7 +24,7 @@ import play.api.http.Status.{BAD_REQUEST, INTERNAL_SERVER_ERROR, NOT_FOUND, OK}
 import play.api.libs.json.Json
 import uk.gov.hmrc.corporationtax.config.AppConfig
 import uk.gov.hmrc.corporationtax.itutils.ApplicationWithWiremock
-import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueClobRequest, EnqueueClobResponse}
+import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueClobRequest, Enqueue}
 import uk.gov.hmrc.http.HeaderCarrier
 
 class EnqueueClobConnectorISpec
@@ -42,7 +42,7 @@ class EnqueueClobConnectorISpec
     app.injector.instanceOf[EnqueueClobConnector]
 
   private val request = EnqueueClobRequest(
-    messageIdIn = -1L,
+    messageIdIn = -1,
     sender = "Portal",
     queue = "AGTAUTH",
     replyQueue = "",
@@ -52,8 +52,8 @@ class EnqueueClobConnectorISpec
     clob = "123456789"
   )
 
-  private val response = EnqueueClobResponse(
-    messageID = 12345L
+  private val response = Enqueue(
+    messageID = 12345
   )
 
   "enqueueClob" should {
@@ -61,7 +61,7 @@ class EnqueueClobConnectorISpec
     def url: String =
       s"${appConfig.rdsDatacacheProxyEndpoint}/enqueue-clob"
 
-    "return EnqueueClobResponse when RDS returns OK" in {
+    "return Enqueue when RDS returns OK" in {
 
       stubFor(
         post(urlPathEqualTo(url))

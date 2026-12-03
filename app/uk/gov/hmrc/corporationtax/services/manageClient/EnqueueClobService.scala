@@ -18,7 +18,7 @@ package uk.gov.hmrc.corporationtax.services.manageClient
 
 import play.api.Logging
 import uk.gov.hmrc.corporationtax.connectors.manageClient.EnqueueClobConnector
-import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueClobRequest, EnqueueClobResponse}
+import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueClobRequest, Enqueue}
 import uk.gov.hmrc.http.HeaderCarrier
 
 import javax.inject.Inject
@@ -30,11 +30,10 @@ class EnqueueClobService @Inject() (
 
   def enqueueClob(request: EnqueueClobRequest)(implicit
     hc: HeaderCarrier
-  ): Future[EnqueueClobResponse] = {
+  ): Future[Enqueue] = {
     logger.info(
-      s"Calling EnqueueClobConnector to enqueue CLOB message: queue:${request.queue}, key:${request.key}"
+      s"Calling EnqueueClobConnector to enqueue CLOB message - messageIdIn: ${request.messageIdIn}, sender: ${request.sender}, queue: ${request.queue}, replyQueue: ${request.replyQueue}, correlationId: ${request.correlationId}, filter: ${request.filter}, key: ${request.key}, clob: ${request.clob}"
     )
-    connector
-      .enqueueClob(request)
+    connector.enqueueClob(request)
   }
 }

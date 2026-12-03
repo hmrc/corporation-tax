@@ -14,27 +14,24 @@
  * limitations under the License.
  */
 
-package uk.gov.hmrc.corporationtax.models.manageClient
+package uk.gov.hmrc.corporationtax.helpers.manageClient
 
-import play.api.libs.json.{Json, OFormat}
+import uk.gov.hmrc.corporationtax.models.manageClient.{Enqueue, EnqueueClobRequest}
 
-case class EnqueueClobRequest(
-  messageIdIn: Long,
-  sender: String,
-  queue: String,
-  replyQueue: String,
-  correlationId: String,
-  filter: String,
-  key: String,
-  clob: String
-)
+trait EnqueueHelper {
 
-object EnqueueClobRequest {
-  implicit val format: OFormat[EnqueueClobRequest] = Json.format[EnqueueClobRequest]
-}
+  val enqueue: Enqueue = Enqueue(
+    messageID = 12345
+  )
 
-case class EnqueueClobResponse(messageID: Long)
-
-object EnqueueClobResponse {
-  implicit val format: OFormat[EnqueueClobResponse] = Json.format[EnqueueClobResponse]
+  val enqueueClobRequest = EnqueueClobRequest(
+    messageIdIn = 12345,
+    sender = "sender1",
+    queue = "queue1",
+    replyQueue = "replyQueue1",
+    correlationId = "correlationId1",
+    filter = "filter1",
+    key = "key1",
+    clob = "123"
+  )
 }

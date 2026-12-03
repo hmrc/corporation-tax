@@ -20,7 +20,7 @@ import play.api.Logging
 import play.api.libs.json.Json
 import play.api.libs.ws.JsonBodyWritables.writeableOf_JsValue
 import uk.gov.hmrc.corporationtax.config.AppConfig
-import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueClobRequest, EnqueueClobResponse}
+import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueClobRequest, Enqueue}
 import uk.gov.hmrc.http.HttpReads.Implicits.*
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.{HeaderCarrier, StringContextOps, UpstreamErrorResponse}
@@ -37,7 +37,7 @@ class EnqueueClobConnector @Inject() (
 
   def enqueueClob(request: EnqueueClobRequest)(implicit
     hc: HeaderCarrier
-  ): Future[EnqueueClobResponse] = {
+  ): Future[Enqueue] = {
 
     val url: URL =
       url"${appConfig.rdsDatacacheProxyFullUrl}/enqueue-clob"
@@ -45,14 +45,14 @@ class EnqueueClobConnector @Inject() (
     http
       .post(url)
       .withBody(Json.toJson(request))
-      .execute[EnqueueClobResponse]
+      .execute[Enqueue]
       .recover {
         case e: UpstreamErrorResponse =>
-          logger.error(s"Upstream error - ${e.getMessage}")
+          logger.error(s"Upstream error: ${request.messageIdIn} :: ${request.sender} :: ${request.queue} :: ${request.replyQueue} :: ${request.correlationId} :: ${request.filter} :: ${request.key} :: ${request.clob} - ${e.getMessage}")
           throw e
 
         case e: Throwable =>
-          logger.error(s"Error while enqueueing CLOB message: ${e.getMessage}")
+          logger.error(s"Error while enqueueing CLOB message: ${request.messageIdIn} :: ${request.sender} :: ${request.queue} :: ${request.replyQueue} :: ${request.correlationId} :: ${request.filter} :: ${request.key} :: ${request.clob} - ${e.getMessage}")
           throw new RuntimeException(e.getMessage)
       }
   }
