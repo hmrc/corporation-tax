@@ -25,7 +25,7 @@ import org.scalatest.matchers.should.Matchers
 import org.scalatestplus.mockito.MockitoSugar
 import org.scalatestplus.mockito.MockitoSugar.mock
 import uk.gov.hmrc.corporationtax.connectors.manageClient.EnqueueClobConnector
-import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueClobRequest, EnqueueClobResponse}
+import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueClobRequest, Enqueue}
 import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.Future
@@ -40,7 +40,7 @@ class EnqueueClobServiceSpec extends AnyFreeSpec with Matchers with ScalaFutures
     val service = new EnqueueClobService(mockConnector)
 
     val request = EnqueueClobRequest(
-      messageIdIn = -1L,
+      messageIdIn = -1,
       sender = "Portal",
       queue = "AGTAUTH",
       replyQueue = "",
@@ -50,16 +50,16 @@ class EnqueueClobServiceSpec extends AnyFreeSpec with Matchers with ScalaFutures
       clob = "123456789"
     )
 
-    val response = EnqueueClobResponse(messageID = 12345L)
+    val response = Enqueue(messageID = 12345)
   }
 
   "EnqueueClobService" - {
 
-    "must return EnqueueClobResponse when the connector succeeds" in new Setup {
+    "must return Enqueue when the connector succeeds" in new Setup {
       when(mockConnector.enqueueClob(request)(hc))
         .thenReturn(Future.successful(response))
 
-      val result: EnqueueClobResponse =
+      val result: Enqueue =
         service.enqueueClob(request).futureValue
 
       result mustBe response
