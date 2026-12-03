@@ -29,11 +29,11 @@ import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
 class EnqueueClobController @Inject() (
-                                        enqueueClobService: EnqueueClobService,
-                                        identify: IdentifierAction,
-                                        cc: ControllerComponents
-                                      )(implicit ec: ExecutionContext)
-  extends BackendController(cc)
+  enqueueClobService: EnqueueClobService,
+  identify: IdentifierAction,
+  cc: ControllerComponents
+)(implicit ec: ExecutionContext)
+    extends BackendController(cc)
     with Logging {
 
   def enqueueClob: Action[JsValue] = identify(parse.json).async { implicit request =>

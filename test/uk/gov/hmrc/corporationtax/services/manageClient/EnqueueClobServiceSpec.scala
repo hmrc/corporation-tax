@@ -25,7 +25,7 @@ import org.scalatest.matchers.should.Matchers
 import org.scalatestplus.mockito.MockitoSugar
 import org.scalatestplus.mockito.MockitoSugar.mock
 import uk.gov.hmrc.corporationtax.connectors.manageClient.EnqueueClobConnector
-import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueClobRequest, Enqueue}
+import uk.gov.hmrc.corporationtax.models.manageClient.{Enqueue, EnqueueClobRequest}
 import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.Future

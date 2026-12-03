@@ -20,7 +20,7 @@ import play.api.Logging
 import play.api.libs.json.Json
 import play.api.libs.ws.JsonBodyWritables.writeableOf_JsValue
 import uk.gov.hmrc.corporationtax.config.AppConfig
-import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueClobRequest, Enqueue}
+import uk.gov.hmrc.corporationtax.models.manageClient.{Enqueue, EnqueueClobRequest}
 import uk.gov.hmrc.http.HttpReads.Implicits.*
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.{HeaderCarrier, StringContextOps, UpstreamErrorResponse}
@@ -48,11 +48,15 @@ class EnqueueClobConnector @Inject() (
       .execute[Enqueue]
       .recover {
         case e: UpstreamErrorResponse =>
-          logger.error(s"Upstream error: ${request.messageIdIn} :: ${request.sender} :: ${request.queue} :: ${request.replyQueue} :: ${request.correlationId} :: ${request.filter} :: ${request.key} :: ${request.clob} - ${e.getMessage}")
+          logger.error(
+            s"Upstream error: ${request.messageIdIn} :: ${request.sender} :: ${request.queue} :: ${request.replyQueue} :: ${request.correlationId} :: ${request.filter} :: ${request.key} :: ${request.clob} - ${e.getMessage}"
+          )
           throw e
 
         case e: Throwable =>
-          logger.error(s"Error while enqueueing CLOB message: ${request.messageIdIn} :: ${request.sender} :: ${request.queue} :: ${request.replyQueue} :: ${request.correlationId} :: ${request.filter} :: ${request.key} :: ${request.clob} - ${e.getMessage}")
+          logger.error(
+            s"Error while enqueueing CLOB message: ${request.messageIdIn} :: ${request.sender} :: ${request.queue} :: ${request.replyQueue} :: ${request.correlationId} :: ${request.filter} :: ${request.key} :: ${request.clob} - ${e.getMessage}"
+          )
           throw new RuntimeException(e.getMessage)
       }
   }

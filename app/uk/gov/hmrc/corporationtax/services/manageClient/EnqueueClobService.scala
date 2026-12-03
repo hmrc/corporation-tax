@@ -18,7 +18,7 @@ package uk.gov.hmrc.corporationtax.services.manageClient
 
 import play.api.Logging
 import uk.gov.hmrc.corporationtax.connectors.manageClient.EnqueueClobConnector
-import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueClobRequest, Enqueue}
+import uk.gov.hmrc.corporationtax.models.manageClient.{Enqueue, EnqueueClobRequest}
 import uk.gov.hmrc.http.HeaderCarrier
 
 import javax.inject.Inject
