@@ -4,22 +4,22 @@ import play.api.Logging
 import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
 import uk.gov.hmrc.corporationtax.controllers.actions.IdentifierAction
-import uk.gov.hmrc.corporationtax.services.manageClient.RemoveClientService
+import uk.gov.hmrc.corporationtax.services.manageClient.RemoveClientByUtrService
 import uk.gov.hmrc.http.UpstreamErrorResponse
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
-class RemoveClientController @Inject() (
+class RemoveClientByUtrController @Inject()(
                                             cc: ControllerComponents,
                                             auth: IdentifierAction,
-                                            service: RemoveClientService
+                                            service: RemoveClientByUtrService
                                           )(implicit ec: ExecutionContext)
   extends BackendController(cc)
     with Logging {
 
-  def removeClient(utr: String): Action[AnyContent] = auth.async { implicit request =>
+  def removeClientByUtr(utr: String): Action[AnyContent] = auth.async { implicit request =>
     (request.irAgentReference, request.credentialId) match {
       case (Some(irAgentReference), credentialId) =>
         logger.info("Successfully retrieved agentReference and credentialId")
