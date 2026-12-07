@@ -63,6 +63,7 @@ GET        /clients-by-agent-own-ref/:clientId                                  
 POST       /enqueue-clob                                                        uk.gov.hmrc.corporationtax.controllers.manageClient.EnqueueClobController.enqueueClob()
 POST       /change-client-reference/:utr/:agentReference                        uk.gov.hmrc.corporationtax.controllers.manageClient.ChangeClientReferenceController.changeClientReference(utr: String, agentReference: String)
 GET        /remove-client-by-utr/:clientId                                      uk.gov.hmrc.corporationtax.controllers.manageClient.RemoveClientByUtrController.removeClientByUtr(utr:String)
+GET        /remove-client-by-utr/:utr                                      uk.gov.hmrc.corporationtax.controllers.manageClient.RemoveClientByUtrController.removeClientByUtr(utr:String)
 
 # Overarching Routes
 POST       /enqueue-message-header                                              uk.gov.hmrc.corporationtax.controllers.manageClient.EnqueueMessageHeaderController.enqueueMessageHeader()

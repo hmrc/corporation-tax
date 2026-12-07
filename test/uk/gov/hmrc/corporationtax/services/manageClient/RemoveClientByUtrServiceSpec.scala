@@ -8,7 +8,7 @@ import org.scalatest.wordspec.AnyWordSpec
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.mvc.ControllerComponents
 import play.api.test.Helpers.stubControllerComponents
-import uk.gov.hmrc.corporationtax.models.manageClient.{RemoveClientStatus}
+import uk.gov.hmrc.corporationtax.models.manageClient.RemoveClientStatus
 import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -21,68 +21,32 @@ class RemoveClientByUtrServiceSpec extends AnyWordSpec with Matchers with ScalaF
     private val cc: ControllerComponents = stubControllerComponents()
     implicit val ec: ExecutionContext    = cc.executionContext
 
-    val mockRds: GetClientsByUtrRdsProxyConnector = mock[GetClientsByUtrRdsProxyConnector]
-    val service                                   = new GetClientsByUtrService(mockRds)
+    val service = new RemoveClientStatus()
 
     val irAgentReference = "SN003"
     val credentialId     = "637763"
     val utr              = "HX7373"
-
-    val allClients: AllClients = AllClients(
-      clientCount = 3,
-      clientList = List(
-        ClientList(
-          utr = "1234567890",
-          companyRegNo = Some("01234567"),
-          companyName = "ABC Limited",
-          agentOwnRef = Some("AGENT001")
-        ),
-        ClientList(
-          utr = "9876543210",
-          companyRegNo = None,
-          companyName = "XYZ Solutions Ltd",
-          agentOwnRef = Some("AGENT002")
-        ),
-        ClientList(
-          utr = "5678901234",
-          companyRegNo = Some("09876543"),
-          companyName = "Global Technologies Ltd",
-          agentOwnRef = None
-        )
-      ),
-      clientNameStartChars = List("A", "G", "X")
-    )
   }
 
-  "GetClientByUtrService.getClientByUtr" should {
+  "RemoveClientByUtrService.removeClientByUtr" should {
 
-    "delegate to connector and successfully return allClients" in new BaseSetup {
+    "remove client successfully" in new BaseSetup {
 
       when(mockRds.getClientByUtr(any(), any(), any())(any[HeaderCarrier]))
         .thenReturn(Future.successful(allClients))
 
-      val result: AllClients = service.getClientByUtr(irAgentReference, credentialId, utr).futureValue
+      val result: RemoveClientStatus = service.removeClientByUtr(irAgentReference, credentialId, utr).futureValue
 
       result shouldBe allClients
-
-      verify(mockRds).getClientByUtr(any(), any(), any())(any[HeaderCarrier])
-
-      verify(mockRds, times(1)).getClientByUtr(any(), any(), any())(any[HeaderCarrier])
 
     }
     "propagate any errors or exceptions from connector" in new BaseSetup {
 
-      when(mockRds.getClientByUtr(any(), any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.failed(new RuntimeException("boom")))
-
       val ex: RuntimeException = intercept[RuntimeException] {
-        service.getClientByUtr(irAgentReference, credentialId, utr).futureValue
+        service.removeClientByUtr(irAgentReference, credentialId, utr).futureValue
       }
 
       ex.getMessage should include("boom")
-
-      verify(mockRds, times(1)).getClientByUtr(any(), any(), any())(any[HeaderCarrier])
-
     }
   }
 }

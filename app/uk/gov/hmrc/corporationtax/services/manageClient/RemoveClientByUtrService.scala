@@ -1,3 +1,19 @@
+/*
+ * Copyright 2026 HM Revenue & Customs
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package uk.gov.hmrc.corporationtax.services.manageClient
 
 import play.api.Logging
@@ -40,16 +56,20 @@ class RemoveClientByUtrService @Inject (
         )
 
         val enqueueMessageHeaderResponse: EnqueueMessageHeaderResponse =
-          enqueueMessageHeaderService.enqueueMessageHeader(enqueueMessageHeaderRequest)
+          enqueueMessageHeaderService.enqueueMessageHeader(enqueueMessageHeaderRequest).map(response => response)
         logger.info(s"Sent request to Enqueue Message to remove client: utr:$utr")
 
+        val messageIdIn: Int = enqueueMessageHeaderResponse.messageID.toInt
+
         if (enqueueMessageHeaderResponse.messageID < 0) {
-          logger.error(s"Failed to remove client. messageId was less than 0. utr: $utr")
-          RemoveClientStatus(false, "Failed to remove client. messageId was less than 0. utr: $utr")
+          val errorMessage: String = "Failed to remove client. messageId was less than 0. utr: $utr"
+          logger.error(errorMessage)
+          RemoveClientStatus(false, errorMessage)
+          throw new RuntimeException(errorMessage)
         } else {
           val enqueueClobRequests: List[EnqueueClobRequest] = List(
             EnqueueClobRequest(
-              messageIdIn = enqueueMessageHeaderResponse.messageID.toInt,
+              messageIdIn = messageIdIn,
               sender = "Portal",
               queue = "AGTAUTH",
               replyQueue = "",
@@ -59,7 +79,7 @@ class RemoveClientByUtrService @Inject (
               clob = irAgentReference
             ),
             EnqueueClobRequest(
-              messageIdIn = enqueueMessageHeaderResponse.messageID.toInt,
+              messageIdIn = messageIdIn,
               sender = "Portal",
               queue = "AGTAUTH",
               replyQueue = "",
@@ -69,7 +89,7 @@ class RemoveClientByUtrService @Inject (
               clob = "CT"
             ),
             EnqueueClobRequest(
-              messageIdIn = enqueueMessageHeaderResponse.messageID.toInt,
+              messageIdIn = messageIdIn,
               sender = "Portal",
               queue = "AGTAUTH",
               replyQueue = "",
@@ -81,11 +101,22 @@ class RemoveClientByUtrService @Inject (
           )
 
           for (enqueueClobRequest <- enqueueClobRequests) {
-            val clobResponse = enqueueClobService.enqueueClob(enqueueClobRequest)
+            val clobResponse: Future[Enqueue] = enqueueClobService.enqueueClob(enqueueClobRequest)
+            val messageIdOut: Int             = clobResponse.map(item => item.messageID)
+
+            if (messageIdOut < 0) {
+              val errorMessage: String = "Failed to remove client. messageIdOut was less than 0. utr: $utr"
+              logger.error(errorMessage)
+              throw new RuntimeException(errorMessage)
+            } else if (messageIdOut != messageIdIn) {
+              val errorMessage: String = "Failed to remove client. messageIdIn did not match messageIdOut. utr: $utr"
+              logger.error(errorMessage)
+              throw new RuntimeException(errorMessage)
+            }
           }
           RemoveClientStatus(true, "Removed Client")
         }
       }
   }
-  
+
 }
