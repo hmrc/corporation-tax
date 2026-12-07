@@ -18,9 +18,10 @@ package uk.gov.hmrc.corporationtax.services.manageClient
 
 import play.api.Logging
 import uk.gov.hmrc.corporationtax.services.manageClient.{EnqueueLongService, EnqueueMessageClobService, EnqueueMessageHeaderService}
-import uk.gov.hmrc.corporationtax.models.manageClient.AllClients
+import uk.gov.hmrc.corporationtax.models.manageClient.EnqueueMessageHeaderRequest
 import play.api.libs.json.*
 import uk.gov.hmrc.corporationtax.models.clientExchangeProxy.ClientListDownloadStatusTransformed.Succeeded
+import uk.gov.hmrc.corporationtax.services.clientExchangeProxy.SystemException
 
 import java.time.LocalDateTime
 import uk.gov.hmrc.http.HeaderCarrier
@@ -38,7 +39,7 @@ class RemoveClientTrackingService @Inject()(
     hc: HeaderCarrier
   ): Future[Enqueue] = {
     logger.info(
-      s"Calling services for messageIdIn: ${request.messageIdIn}, sender: ${request.sender}, queue: ${request.queue}, replyQueue: ${request.replyQueue}, correlationId: ${request.correlationId}, filter: ${request.filter}, key: ${request.key}, dataType: ${request.dataType} and numberValue: ${request.numberValue}"
+      s"Calling services for sender: ${request.sender}, queue: ${request.queue}, replyQueue: ${request.replyQueue}, correlationId: ${request.correlationId} and filter: ${request.filter}"
     )
     
     val clobKey: Seq[(String, JsValue)] = Seq(
@@ -51,8 +52,8 @@ class RemoveClientTrackingService @Inject()(
       "service" -> JsString("CT"),
     )
 
-    enqueueMessageHeaderService.enqueueMessageHeader(request).map { messageId =>
-      if messageId < 0 {
+    enqueueMessageHeaderService.enqueueMessageHeader(request).map { messageHeaderResponse =>
+      if messageHeaderResponse.messageID < 0 {
         SystemException
         logger.error("Error: MessageId was less than 0")
       } else {
