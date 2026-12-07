@@ -17,10 +17,12 @@
 package uk.gov.hmrc.corporationtax.services.manageClient
 
 import play.api.Logging
-import uk.gov.hmrc.corporationtax.services.manageClient.{EnqueueLongService, EnqueueMessageClobService, EnqueueMessageHeaderService}
-import uk.gov.hmrc.corporationtax.models.manageClient.EnqueueMessageHeaderRequest
+import uk.gov.hmrc.corporationtax.services.manageClient.{EnqueueMessageClobService, EnqueueMessageHeaderService}
+import uk.gov.hmrc.corporationtax.services.overarching.EnqueueLongService
+import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueClobRequest, EnqueueMessageHeaderRequest, EnqueueMessageHeaderResponse, EnqueueRequest}
 import play.api.libs.json.*
 import uk.gov.hmrc.corporationtax.models.clientExchangeProxy.ClientListDownloadStatusTransformed.Succeeded
+import uk.gov.hmrc.corporationtax.models.overarching.{Enqueue, EnqueueLongRequest}
 import uk.gov.hmrc.corporationtax.services.clientExchangeProxy.SystemException
 
 import java.time.LocalDateTime
@@ -35,13 +37,21 @@ class RemoveClientTrackingService @Inject()(
   enqueueLongService: EnqueueLongService
 ) extends Logging {
 
-  def removeClientTracking(request: EnqueueMessageHeaderRequest)(implicit
-    hc: HeaderCarrier
-  ): Future[Enqueue] = {
-    logger.info(
-      s"Calling services for sender: ${request.sender}, queue: ${request.queue}, replyQueue: ${request.replyQueue}, correlationId: ${request.correlationId} and filter: ${request.filter}"
+  def buildLongRequest(request: EnqueueMessageHeaderRequest, messageID: Long): EnqueueLongRequest = {
+    EnqueueLongRequest(
+      messageID.toInt,
+      request.sender,
+      request.queue,
+      request.replyQueue,
+      request.correlationId,
+      request.filter,
+      key = "EVENT_TYPE",
+      dataType = 1,
+      numberValue = 1010
     )
-    
+  }
+
+  def buildClobRequest(request: EnqueueMessageHeaderRequest, messageID: Long): Seq[EnqueueClobRequest] = {
     val clobKey: Seq[(String, JsValue)] = Seq(
       "ggisDtstamp" -> JsString(LocalDateTime.now().toString),
       "messageType" -> JsString("AGENT_AUTH_PORTAL"),
@@ -52,24 +62,42 @@ class RemoveClientTrackingService @Inject()(
       "service" -> JsString("CT"),
     )
 
-    enqueueMessageHeaderService.enqueueMessageHeader(request).map { messageHeaderResponse =>
-      if messageHeaderResponse.messageID < 0 {
-        SystemException
-        logger.error("Error: MessageId was less than 0")
-      } else {
-        val responses = clobKey.map { case (key, value) =>
-          enqueueClobService.getEnqueueClob(request.copy(key = key, value = value))
-        }
+    clobKey.map { case (key, value) =>
+      EnqueueClobRequest(
+        messageID.toInt,
+        request.sender,
+        request.queue,
+        request.replyQueue,
+        request.correlationId,
+        request.filter,
+        key = key,
+        clob = value.toString
+      )
+    }
+  }
 
-        val res = enqueueLongService.getEnqueueLong(request.copy(messageIdIn = messageId))
-        if longRequest.messageIdIn == res.messageIn {
-          Succeeded
-        } else if messageIn < 0 || longRequest.messageIdIn != res.messageIn {
-          SystemException
-          logger.error("Error: MessageId was less than 0")
-          Redirect(SystemErrorPage)
+  def removeClientTracking(request: EnqueueMessageHeaderRequest)(implicit
+    hc: HeaderCarrier
+  ): Future[Enqueue] = {
+    logger.info(
+      s"Calling services for sender: ${request.sender}, queue: ${request.queue}, replyQueue: ${request.replyQueue}, correlationId: ${request.correlationId} and filter: ${request.filter}"
+    )
+
+    enqueueMessageHeaderService.enqueueMessageHeader(request).map { messageHeaderResponse =>
+      if (messageHeaderResponse.messageID < 0) {
+        throw SystemException("MessageId was less than 0")
+      } else {
+        val clobRequests = buildClobRequest(request, messageHeaderResponse.messageID)
+        enqueueClobService.getEnqueueClob(clobRequests)
+
+        val longRequest = buildLongRequest(request, messageHeaderResponse.messageID)
+        enqueueLongService.postEnqueueLong(longRequest).map { longResponse =>
+          if (longRequest.messageIdIn == longResponse.messageID) {
+            Succeeded
+          } else if (longRequest.messageIdIn < 0 || longRequest.messageIdIn != longResponse.messageID) {
+            throw SystemException("MessageId was less than 0")
+          }
         }
-          
       }
     }
   }
