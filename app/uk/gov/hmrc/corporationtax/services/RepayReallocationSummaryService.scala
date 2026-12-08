@@ -41,23 +41,31 @@ class RepayReallocationSummaryService @Inject() (
       reallocationTo   <- reallocationToService.getByAccountingPeriod(taxRef, accPeriod)
     } yield {
       val repaymentsSummary = repayments.repayments.map { repaymentsDetails =>
-        RepayReallocationSummaryDetails(
-          transactionDate = Some(repaymentsDetails.repaymentDate),
-          `type` = Some(repaymentsDetails.repaymentType),
-          amount = repaymentsDetails.amount,
-          accountingPeriodEndDate = None,
-          taxpayerReference = None
-        )
+        if (repaymentsDetails.repaymentDate == null) {
+          throw new IllegalArgumentException("Transaction date, type or amount cannot be null")
+        } else {
+          RepayReallocationSummaryDetails(
+            transactionDate = Some(repaymentsDetails.repaymentDate),
+            `type` = Some(repaymentsDetails.repaymentType),
+            amount = repaymentsDetails.amount,
+            accountingPeriodEndDate = None,
+            taxpayerReference = None
+          )
+        }
       }
 
       val reallocationFromSummary = reallocationFrom.reallocation.map { reallocFrom =>
-        RepayReallocationSummaryDetails(
-          transactionDate = Some(reallocFrom.reallocationDate),
-          `type` = Some(reallocFrom.transactionType.value),
-          amount = Some(reallocFrom.amount),
-          accountingPeriodEndDate = reallocFrom.destinationApEndDate,
-          taxpayerReference = Some(reallocFrom.destinationTaxPayerReference)
-        )
+        if (reallocFrom.destinationApEndDate == null) {
+          throw new IllegalArgumentException("Accounting Period End Date cannot be null")
+        } else {
+          RepayReallocationSummaryDetails(
+            transactionDate = Some(reallocFrom.reallocationDate),
+            `type` = Some(reallocFrom.transactionType.value),
+            amount = Some(reallocFrom.amount),
+            accountingPeriodEndDate = reallocFrom.destinationApEndDate,
+            taxpayerReference = Some(reallocFrom.destinationTaxPayerReference)
+          )
+        }
       }
 
       val reallocationToSummary = reallocationTo.reallocation.map { reallocTo =>
