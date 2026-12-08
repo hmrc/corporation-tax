@@ -38,7 +38,7 @@ class RemoveClientByUtrService @Inject (
     ec: ExecutionContext
   ): Future[RemoveClientStatus] = {
     logger.info(
-      s"Calling GetClientByUtrRdsProxyConnector to retrieve AllClients: utr:$utr"
+      s"Calling RemoveClientByUtrService to retrieve RemoveClientStatus: utr:$utr"
     )
     for {
       clientDetails <- getClientByUtrService.getClientByUtr(irAgentReference, credentialId, utr)
