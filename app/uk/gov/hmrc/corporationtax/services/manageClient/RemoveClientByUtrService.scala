@@ -18,11 +18,9 @@ package uk.gov.hmrc.corporationtax.services.manageClient
 
 import play.api.Logging
 import uk.gov.hmrc.corporationtax.models.manageClient.{
-  Enqueue, EnqueueClobRequest, EnqueueMessageHeaderRequest, EnqueueMessageHeaderResponse, RemoveClientStatus
+  EnqueueClobRequest, EnqueueMessageHeaderRequest, EnqueueMessageHeaderResponse, RemoveClientStatus
 }
 import uk.gov.hmrc.corporationtax.services.HasClientService
-import uk.gov.hmrc.corporationtax.services.manageClient.EnqueueMessageHeaderService
-import uk.gov.hmrc.corporationtax.services.manageClient.EnqueueClobService
 import uk.gov.hmrc.http.HeaderCarrier
 
 import javax.inject.Inject
@@ -33,8 +31,7 @@ class RemoveClientByUtrService @Inject (
   hasClientService: HasClientService,
   enqueueMessageHeaderService: EnqueueMessageHeaderService,
   enqueueClobService: EnqueueClobService
-)()(implicit ec: ExecutionContext)
-    extends Logging {
+) extends Logging {
 
   def removeClientByUtr(irAgentReference: String, credentialId: String, utr: String)(implicit
     hc: HeaderCarrier,
@@ -68,26 +65,31 @@ class RemoveClientByUtrService @Inject (
             RemoveClientStatus(false, errorMessage)
             throw new RuntimeException(errorMessage)
           } else {
-            
-            val enqueueClobRequests: List[EnqueueClobRequest] = getListOfClobRequests(messageIdIn, irAgentReference, utr)
 
-            for (enqueueClobRequest <- enqueueClobRequests) {
-              val clobResponse: Future[Enqueue] = enqueueClobService.enqueueClob(enqueueClobRequest)
-              val messageIdOut: Int             = clobResponse.flatMap(item => item.messageID)
+            val enqueueClobRequests: List[EnqueueClobRequest] =
+              getListOfClobRequests(messageIdIn, irAgentReference, utr)
 
-              if (messageIdOut < 0) {
-                val errorMessage: String = "Failed to remove client. messageIdOut was less than 0. utr: $utr"
-                logger.error(errorMessage)
-                throw new RuntimeException(errorMessage)
-              } else if (messageIdOut != messageIdIn) {
-                val errorMessage: String = "Failed to remove client. messageIdIn did not match messageIdOut. utr: $utr"
-                logger.error(errorMessage)
-                throw new RuntimeException(errorMessage)
+            for (enqueueClobRequest <- enqueueClobRequests)
+              enqueueClobService.enqueueClob(enqueueClobRequest).map { clobResponse =>
+                val messageIdOut: Int = clobResponse.messageID
+
+                if (messageIdOut < 0) {
+                  val errorMessage: String = "Failed to remove client. messageIdOut was less than 0. utr: $utr"
+                  logger.error(errorMessage)
+                  throw new RuntimeException(errorMessage)
+                } else if (messageIdOut != messageIdIn) {
+                  val errorMessage: String =
+                    "Failed to remove client. messageIdIn did not match messageIdOut. utr: $utr"
+                  logger.error(errorMessage)
+                  throw new RuntimeException(errorMessage)
+                } else {
+                  RemoveClientStatus(true, "Removed Client")
+                }
               }
-            }
             RemoveClientStatus(true, "Removed Client")
           }
         }
+        RemoveClientStatus(true, "Removed Client")
       } else {
         val errorMessage: String =
           "Failed to remove client. Either clientCount was not equal to 1 or it did not have any clients. utr: $utr"
@@ -96,7 +98,7 @@ class RemoveClientByUtrService @Inject (
       }
   }
 
-  def getListOfClobRequests(messageIdIn: Int, irAgentReference: String, utr: String): List[EnqueueClobRequest] = {
+  def getListOfClobRequests(messageIdIn: Int, irAgentReference: String, utr: String): List[EnqueueClobRequest] =
     List(
       EnqueueClobRequest(
         messageIdIn = messageIdIn,
@@ -129,6 +131,4 @@ class RemoveClientByUtrService @Inject (
         clob = utr
       )
     )
-  }
-
 }
