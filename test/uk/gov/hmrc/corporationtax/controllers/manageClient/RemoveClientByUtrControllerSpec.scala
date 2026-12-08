@@ -26,8 +26,9 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
     val fakeRequest: FakeRequest[AnyContentAsEmpty.type] = FakeRequest("GET", "/remove-client-by-utr")
 
     val removeClientStatusSuccess: RemoveClientStatus = RemoveClientStatus(true, "Removed client by utr")
-    val removeClientStatusFailed: RemoveClientStatus  = RemoveClientStatus(false, "Failed to remove client by utr")
-    val noResponse: RemoveClientStatus                = RemoveClientStatus(false, "")
+    val removeClientStatusFailed: RemoveClientStatus = RemoveClientStatus(false, "Failed to remove client by utr")
+    val removeClientStatusExceptionMessage: String = "Failed to remove client. messageId was less than 0."
+    val noResponse: RemoveClientStatus = RemoveClientStatus(false, "")
 
     val controller = new RemoveClientByUtrController(cc, fakeIdentifierAction, mockService)
     val utr        = "HX7373"
@@ -45,7 +46,7 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
 
       contentAsJson(result) shouldBe Json.toJson(RemoveClientStatus(true, "Removed client by utr"))
 
-      verify(mockService).getClientByUtr(any(), any(), any())(any[HeaderCarrier])
+      verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier])
     }
     "return 200: Failed to remove client " in new Fixture {
 
@@ -57,7 +58,7 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
 
       contentAsJson(result) shouldBe Json.toJson(RemoveClientStatus(false, "Failed to remove client by utr"))
 
-      verify(mockService).getClientByUtr(any(), any(), any())(any[HeaderCarrier])
+      verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier])
     }
 
     "returns status code BAD_GATEWAY when Upstream error is returned" in new Fixture {
@@ -86,7 +87,7 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
     }
     "return 400: BAD_REQUEST when IRAgentReference has not been provided" in new Fixture {
       override val controller: RemoveClientByUtrController =
-        new GetClientsByUtrController(cc, fakeIdentifierActionWithoutAgentReference, mockService)
+        new RemoveClientByUtrController(cc, fakeIdentifierActionWithoutAgentReference, mockService)
 
       when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier]))
         .thenReturn(Future.successful(noResponse))
