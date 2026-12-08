@@ -26,9 +26,7 @@ import org.scalatestplus.mockito.MockitoSugar
 import org.scalatestplus.mockito.MockitoSugar.mock
 import play.api.mvc.ControllerComponents
 import play.api.test.Helpers.stubControllerComponents
-import uk.gov.hmrc.corporationtax.connectors.manageClient.AllClientsConnector
 import uk.gov.hmrc.corporationtax.helpers.manageClient.RemoveClientTrackingHelper
-import uk.gov.hmrc.corporationtax.models.manageClient.AllClients
 import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -48,7 +46,7 @@ class RemoveClientTrackingServiceSpec
     val mockEnqueueMessageHeaderService: EnqueueMessageHeaderService = mock[EnqueueMessageHeaderService]
     val mockEnqueueClobService: EnqueueClobService = mock[EnqueueClobService]
     val mockEnqueueLongService: EnqueueLongService = mock[EnqueueLongService]
-    val removeClientTrackingService                                       = new RemoveClientTrackingService(
+    val removeClientTrackingService = new RemoveClientTrackingService(
       mockEnqueueMessageHeaderService,
       mockEnqueueClobService,
       mockEnqueueLongService
@@ -58,20 +56,20 @@ class RemoveClientTrackingServiceSpec
   "removeClientTracking" should {
 
     "delegate to services and successfully return repayment reallocation summary with one repayments item" in new Setup {
-      when(mockEnqueueMessageHeaderService.getRepayments(any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(repaymentsWithOneItem))
-      when(mockEnqueueClobService.getReallocationFromAccPeriod(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(emptyReallocationFrom))
-      when(mockEnqueueLongService.getByAccountingPeriod(any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(emptyReallocationTo))
+      when(mockEnqueueMessageHeaderService.enqueueMessageHeader(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueueMessageHeader))
+      when(mockEnqueueClobService.enqueueClob(any(), any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueue))
+      when(mockEnqueueLongService.postEnqueueLong(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueue))
 
-      val result = removeClientTrackingService.getRepayReallocationSummary(1L, 2L).futureValue
+      val result = removeClientTrackingService.removeClientTracking(enqueueMessageHeaderRequest).futureValue
 
       result shouldBe repayReallocationWithRepaymentsItem
 
-      verify(mockRepaymentsService).getRepayments(1L, 2L)
-      verify(mockReallocationsFromService).getReallocationFromAccPeriod(1L, 2L)
-      verify(mockReallocationsToService).getByAccountingPeriod(1L, 2L)
+      verify(mockEnqueueMessageHeaderService).enqueueMessageHeader(enqueueMessageHeaderRequest)
+      verify(mockEnqueueClobService).enqueueClob(enqueueClobRequest)
+      verify(mockEnqueueLongService).postEnqueueLong(enqueueLongRequest)
     }
 
     "delegate to connector and successfully return repayment reallocation summary with one reallocationFrom item" in new Setup {

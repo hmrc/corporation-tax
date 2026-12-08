@@ -19,7 +19,7 @@ package uk.gov.hmrc.corporationtax.services.manageClient
 import play.api.Logging
 import uk.gov.hmrc.corporationtax.services.manageClient.{EnqueueMessageClobService, EnqueueMessageHeaderService}
 import uk.gov.hmrc.corporationtax.services.overarching.EnqueueLongService
-import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueClobRequest, EnqueueMessageHeaderRequest, EnqueueMessageHeaderResponse, EnqueueRequest}
+import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueClobRequest, EnqueueMessageHeaderRequest, EnqueueMessageHeaderResponse, EnqueueRequest, RemoveClientTrackingStatus}
 import play.api.libs.json.*
 import uk.gov.hmrc.corporationtax.models.clientExchangeProxy.ClientListDownloadStatusTransformed.Succeeded
 import uk.gov.hmrc.corporationtax.models.overarching.{Enqueue, EnqueueLongRequest}
@@ -29,13 +29,14 @@ import java.time.LocalDateTime
 import uk.gov.hmrc.http.HeaderCarrier
 
 import javax.inject.Inject
-import scala.concurrent.Future
+import scala.concurrent.{ExecutionContext, Future}
 
 class RemoveClientTrackingService @Inject()(
   enqueueMessageHeaderService: EnqueueMessageHeaderService,
   enqueueClobService: EnqueueMessageClobService,
   enqueueLongService: EnqueueLongService
-) extends Logging {
+)(implicit
+  ec: ExecutionContext) extends Logging {
 
   def buildLongRequest(request: EnqueueMessageHeaderRequest, messageID: Long): EnqueueLongRequest = {
     EnqueueLongRequest(
@@ -78,7 +79,7 @@ class RemoveClientTrackingService @Inject()(
 
   def removeClientTracking(request: EnqueueMessageHeaderRequest)(implicit
     hc: HeaderCarrier
-  ): Future[Enqueue] = {
+  ): Future[RemoveClientTrackingStatus] = {
     logger.info(
       s"Calling services for sender: ${request.sender}, queue: ${request.queue}, replyQueue: ${request.replyQueue}, correlationId: ${request.correlationId} and filter: ${request.filter}"
     )
@@ -93,9 +94,10 @@ class RemoveClientTrackingService @Inject()(
         val longRequest = buildLongRequest(request, messageHeaderResponse.messageID)
         enqueueLongService.postEnqueueLong(longRequest).map { longResponse =>
           if (longRequest.messageIdIn == longResponse.messageID) {
-            Succeeded
+            return true
           } else if (longRequest.messageIdIn < 0 || longRequest.messageIdIn != longResponse.messageID) {
             throw SystemException("MessageId was less than 0")
+            return false
           }
         }
       }
