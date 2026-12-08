@@ -116,6 +116,10 @@ class RemoveClientByUtrService @Inject (
           }
           RemoveClientStatus(true, "Removed Client")
         }
+      } else {
+        val errorMessage: String = "Failed to remove client. Either clientCount was not equal to 1 or it did not have any clients. utr: $utr"
+        logger.error(errorMessage)
+        throw new RuntimeException(errorMessage)
       }
   }
 
