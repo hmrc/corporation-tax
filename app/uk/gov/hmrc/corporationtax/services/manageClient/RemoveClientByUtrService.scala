@@ -56,7 +56,7 @@ class RemoveClientByUtrService @Inject (
         )
 
         val enqueueMessageHeaderResponse: EnqueueMessageHeaderResponse =
-          enqueueMessageHeaderService.enqueueMessageHeader(enqueueMessageHeaderRequest).map(response => response)
+          enqueueMessageHeaderService.enqueueMessageHeader(enqueueMessageHeaderRequest).map(response => EnqueueMessageHeaderResponse(messageID = response.messageID))
         logger.info(s"Sent request to Enqueue Message to remove client: utr:$utr")
 
         val messageIdIn: Int = enqueueMessageHeaderResponse.messageID.toInt
