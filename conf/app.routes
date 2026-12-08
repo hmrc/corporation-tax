@@ -61,7 +61,7 @@ GET        /clients-by-crn/:companyRegNo                                        
 GET        /clients-by-name/:name                                               uk.gov.hmrc.corporationtax.controllers.manageClient.ClientsByNameController.getClientsByName(name: String, start: Int ?= 0, count: Int ?= -1, sort: Int ?= 0, order: String ?= "ASC")
 GET        /clients-by-agent-own-ref/:clientId                                  uk.gov.hmrc.corporationtax.controllers.manageClient.ClientsByAgentOwnRefController.getClientsByAgentOwnRef(clientId: String, start: Int ?= 0, count: Int ?= -1, sort: Int ?= 0, order: String ?= "ASC")
 POST       /enqueue-clob                                                        uk.gov.hmrc.corporationtax.controllers.manageClient.EnqueueClobController.enqueueClob()
-GET        /remove-client-by-utr/:utr                                      uk.gov.hmrc.corporationtax.controllers.manageClient.RemoveClientByUtrController.removeClientByUtr(utr:String)
+GET        /remove-client-by-utr/:utr                                           uk.gov.hmrc.corporationtax.controllers.manageClient.RemoveClientByUtrController.removeClientByUtr(utr:String)
 
 # Overarching Routes
 POST       /enqueue-message-header                                              uk.gov.hmrc.corporationtax.controllers.manageClient.EnqueueMessageHeaderController.enqueueMessageHeader()
