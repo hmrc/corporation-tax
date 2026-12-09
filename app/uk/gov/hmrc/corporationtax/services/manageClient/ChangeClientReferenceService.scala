@@ -16,22 +16,23 @@
 
 package uk.gov.hmrc.corporationtax.services.manageClient
 
-import play.api.mvc.Result
-import uk.gov.hmrc.corporationtax.models.{ChangeClientReferenceErrors, ClientSizeGreaterThanOne}
+import play.api.Logging
 import uk.gov.hmrc.corporationtax.models.manageClient.{ChangeClientReferenceResponse, EnqueueClobRequest, EnqueueMessageHeaderRequest}
+import uk.gov.hmrc.corporationtax.models.{ChangeClientReferenceErrors, ClientSizeGreaterThanOne, HasNoClientErrors, InvalidMessageStateError, UnparsableUtrError}
 import uk.gov.hmrc.corporationtax.services.HasClientService
-import uk.gov.hmrc.corporationtax.utils.EmptyAndZeroConstants.emptyString
+import uk.gov.hmrc.corporationtax.utils.EmptyAndZeroConstants.{emptyString, zeroValue}
 import uk.gov.hmrc.http.HeaderCarrier
 
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
-class ChangeClientReferenceService @Inject() (
+class ChangeClientReferenceService @Inject()(
   clientsByUTRService: GetClientsByUtrService,
   hasClientService: HasClientService,
   enqueueMessageHeaderService: EnqueueMessageHeaderService,
   enqueueClobService: EnqueueClobService
-)(implicit ec: ExecutionContext) {
+)(implicit ec: ExecutionContext)
+    extends Logging {
 
   private val enqueueMessageHeaderRequestObject = EnqueueMessageHeaderRequest(
     sender = "Portal",
@@ -41,27 +42,82 @@ class ChangeClientReferenceService @Inject() (
     filter = "UpdateAgentOwnReference"
   )
 
-  val keyValuePairMap: Map[String, String] =
-    Map("PrimaryKnownFact" -> "UTR", "Service" -> "CT")
-
   def changeClientReference(
     irAgentReference: String,
     credentialID: String,
     utr: String,
     agentOwnReference: String
-  )(implicit hc: HeaderCarrier): Future[Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse]] = {
-
-    for {
-      clientsByUTR <- Result.from.getClientByUtr(irAgentReference, credentialID, utr)
-      
-      
-    
-    } yield {
-      
+  )(implicit hc: HeaderCarrier): Future[Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse]] =
+    clientsByUTRService.getClientByUtr(irAgentReference, credentialID, utr).flatMap { allClientResponse =>
+      if (allClientResponse.clientList.size == 1) {
+        val clientUTR = allClientResponse.clientList.head.utr
+        parseStringIntoLong(clientUTR) match {
+          case Some(utr) => callHasClient(utr, irAgentReference, credentialID, agentOwnReference: String)
+          case None      => Future.successful(Left(UnparsableUtrError("clientUtr couldn't be parsed into Long")))
+        }
+      } else {
+        Future.successful(Left(ClientSizeGreaterThanOne("Multiple clients found")))
+      }
     }
-  }
 
-  private def constructEnqueueClobRequestObject(messageId: Int, requestKey:String): EnqueueClobRequest =
+  private[manageClient] def callHasClient(
+    utr: Long,
+    irAgentReference: String,
+    credentialId: String,
+    agentOwnRefService: String
+  )(implicit hc: HeaderCarrier): Future[Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse]] =
+    hasClientService.hasClient(utr, irAgentReference, credentialId).flatMap { hasClientResponse =>
+      if (hasClientResponse.status) {
+        callEnqueueMessageHeaderService(utr.toString, agentOwnRefService)
+      } else {
+        Future.successful(Left(HasNoClientErrors("Cannot find the requested client")))
+      }
+    }
+
+  private[manageClient] def callEnqueueMessageHeaderService(utr: String, agentReference: String)(implicit
+    hc: HeaderCarrier
+  ): Future[Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse]] =
+    enqueueMessageHeaderService.enqueueMessageHeader(enqueueMessageHeaderRequestObject).flatMap {
+      enqueueMessageHeaderResponse =>
+        if (enqueueMessageHeaderResponse.messageID < zeroValue) {
+          Future.successful(Left(InvalidMessageStateError("messageId is negative")))
+        } else {
+          callEnqueueClobService(enqueueMessageHeaderResponse.messageID, agentReference, utr)
+        }
+
+    }
+
+  private[manageClient] def callEnqueueClobService(
+    messageIdIn: Long,
+    agentReference: String,
+    utr: String
+  )(implicit hc: HeaderCarrier): Future[Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse]] =
+    enqueueClob(messageIdIn, "PrimaryKnownFact", utr).flatMap {
+      case Left(error) => Future.successful(Left(error))
+      case Right(_)    =>
+        enqueueClob(messageIdIn, "Service", "CT").flatMap {
+          case Left(error) => Future.successful(Left(error))
+          case Right(_)    => enqueueClob(messageIdIn, "AgentOwnRef", agentReference)
+        }
+    }
+
+  private[manageClient] def enqueueClob(messageIdIn: Long, key: String, value: String)(implicit
+    hc: HeaderCarrier
+  ): Future[Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse]] =
+    enqueueClobService.enqueueClob(constructEnqueueClobRequestObject(messageIdIn.toInt, key, value)).map { response =>
+      if (response.messageID < 0 || messageIdIn != response.messageID) {
+        Left(InvalidMessageStateError("messageIdIn and messageIdOut are not equal or messageIdOut is negative"))
+      } else {
+        Right(ChangeClientReferenceResponse(messageId = response.messageID))
+      }
+
+    }
+
+  private[manageClient] def constructEnqueueClobRequestObject(
+    messageId: Int,
+    requestKey: String,
+    requestValue: String
+  ): EnqueueClobRequest =
     EnqueueClobRequest(
       messageIdIn = messageId,
       sender = "Portal",
@@ -70,6 +126,9 @@ class ChangeClientReferenceService @Inject() (
       correlationId = emptyString,
       filter = "UpdateAgentOwnReference",
       key = requestKey,
-      clob = keyValuePairMap.getOrElse(requestKey, "")
+      clob = requestValue
     )
+
+  private[manageClient] def parseStringIntoLong(utr: String): Option[Long] =
+    utr.toLongOption
 }
