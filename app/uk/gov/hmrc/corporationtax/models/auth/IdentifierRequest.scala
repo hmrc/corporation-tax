@@ -23,5 +23,6 @@ case class IdentifierRequest[A](
   request: Request[A],
   credentialId: String,
   irAgentReference: Option[String] = None,
+  agentCode: Option[String],
   affinityGroup: AffinityGroup
 ) extends WrappedRequest[A](request)
