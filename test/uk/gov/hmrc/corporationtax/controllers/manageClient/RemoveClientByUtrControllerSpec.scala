@@ -1,3 +1,19 @@
+/*
+ * Copyright 2026 HM Revenue & Customs
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package uk.gov.hmrc.corporationtax.controllers.manageClient
 
 import org.mockito.ArgumentMatchers.any
@@ -26,9 +42,9 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
     val fakeRequest: FakeRequest[AnyContentAsEmpty.type] = FakeRequest("GET", "/remove-client-by-utr")
 
     val removeClientStatusSuccess: RemoveClientStatus = RemoveClientStatus(true, "Removed client by utr")
-    val removeClientStatusFailed: RemoveClientStatus = RemoveClientStatus(false, "Failed to remove client by utr")
-    val removeClientStatusExceptionMessage: String = "Failed to remove client. messageId was less than 0."
-    val noResponse: RemoveClientStatus = RemoveClientStatus(false, "")
+    val removeClientStatusFailed: RemoveClientStatus  = RemoveClientStatus(false, "Failed to remove client by utr")
+    val removeClientStatusExceptionMessage: String    = "Failed to remove client. messageId was less than 0."
+    val noResponse: RemoveClientStatus                = RemoveClientStatus(false, "")
 
     val controller = new RemoveClientByUtrController(cc, fakeIdentifierAction, mockService)
     val utr        = "HX7373"
@@ -38,7 +54,7 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
   "GET /remove-client-by-utr " should {
 
     "return 200: OK with client removed " in new Fixture {
-      when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier]))
+      when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier], any[ExecutionContext]))
         .thenReturn(Future.successful(removeClientStatusSuccess))
 
       val result: Future[Result] = controller.removeClientByUtr(utr)(fakeRequest)
@@ -46,11 +62,11 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
 
       contentAsJson(result) shouldBe Json.toJson(RemoveClientStatus(true, "Removed client by utr"))
 
-      verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier])
+      verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier], any[ExecutionContext])
     }
     "return 200: Failed to remove client " in new Fixture {
 
-      when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier]))
+      when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier], any[ExecutionContext]))
         .thenReturn(Future.successful(removeClientStatusFailed))
 
       val result: Future[Result] = controller.removeClientByUtr(utr)(fakeRequest)
@@ -58,13 +74,13 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
 
       contentAsJson(result) shouldBe Json.toJson(RemoveClientStatus(false, "Failed to remove client by utr"))
 
-      verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier])
+      verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier], any[ExecutionContext])
     }
 
     "returns status code BAD_GATEWAY when Upstream error is returned" in new Fixture {
       val err: UpstreamErrorResponse = UpstreamErrorResponse("Rds-cache service unavailable", BAD_GATEWAY, BAD_GATEWAY)
 
-      when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier]))
+      when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier], any[ExecutionContext]))
         .thenReturn(Future.failed(err))
 
       val result: Future[Result] = controller.removeClientByUtr(utr)(fakeRequest)
@@ -75,21 +91,21 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
     }
 
     "return 500: INTERNAL_SERVER_ERROR" in new Fixture {
-      when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier]))
+      when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier], any[ExecutionContext]))
         .thenReturn(Future.failed(new RuntimeException("unexpected")))
 
       val result: Future[Result] = controller.removeClientByUtr(utr)(fakeRequest)
 
       status(result)                               shouldBe Status.INTERNAL_SERVER_ERROR
-      (contentAsJson(result) \ "error").as[String] shouldBe "Failed to remove client by utr"
+      (contentAsJson(result) \ "error").as[String] shouldBe "Failed to remove client"
 
-      verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier])
+      verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier], any[ExecutionContext])
     }
     "return 400: BAD_REQUEST when IRAgentReference has not been provided" in new Fixture {
       override val controller: RemoveClientByUtrController =
         new RemoveClientByUtrController(cc, fakeIdentifierActionWithoutAgentReference, mockService)
 
-      when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier]))
+      when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier], any[ExecutionContext]))
         .thenReturn(Future.successful(noResponse))
 
       val result: Future[Result] = controller.removeClientByUtr(utr)(fakeRequest)

@@ -27,12 +27,12 @@ import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
-class RemoveClientByUtrController @Inject()(
-                                            cc: ControllerComponents,
-                                            auth: IdentifierAction,
-                                            service: RemoveClientByUtrService
-                                          )(implicit ec: ExecutionContext)
-  extends BackendController(cc)
+class RemoveClientByUtrController @Inject() (
+  cc: ControllerComponents,
+  auth: IdentifierAction,
+  service: RemoveClientByUtrService
+)(implicit ec: ExecutionContext)
+    extends BackendController(cc)
     with Logging {
 
   def removeClientByUtr(utr: String): Action[AnyContent] = auth.async { implicit request =>
