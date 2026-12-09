@@ -18,7 +18,7 @@ package uk.gov.hmrc.corporationtax.services.manageClient
 
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito
-import org.mockito.Mockito.{verify, when}
+import org.mockito.Mockito.{times, verify, verifyNoInteractions, when}
 import org.scalatest.concurrent.ScalaFutures
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -27,6 +27,8 @@ import org.scalatestplus.mockito.MockitoSugar.mock
 import play.api.mvc.ControllerComponents
 import play.api.test.Helpers.stubControllerComponents
 import uk.gov.hmrc.corporationtax.helpers.manageClient.RemoveClientTrackingHelper
+import uk.gov.hmrc.corporationtax.models.manageClient.EnqueueClobRequest
+import uk.gov.hmrc.corporationtax.services.overarching.EnqueueLongService
 import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -42,138 +44,91 @@ class RemoveClientTrackingServiceSpec
     private val cc: ControllerComponents = stubControllerComponents()
     implicit val hc: HeaderCarrier       = HeaderCarrier()
     implicit val ec: ExecutionContext    = cc.executionContext
-
     val mockEnqueueMessageHeaderService: EnqueueMessageHeaderService = mock[EnqueueMessageHeaderService]
     val mockEnqueueClobService: EnqueueClobService = mock[EnqueueClobService]
     val mockEnqueueLongService: EnqueueLongService = mock[EnqueueLongService]
     val removeClientTrackingService = new RemoveClientTrackingService(
       mockEnqueueMessageHeaderService,
       mockEnqueueClobService,
-      mockEnqueueLongService
+      mockEnqueueLongService,
+      fixedClock
     )
   }
 
   "removeClientTracking" should {
 
-    "delegate to services and successfully return repayment reallocation summary with one repayments item" in new Setup {
+    "delegate to services and successfully true Remove Client Tracking Status" in new Setup {
       when(mockEnqueueMessageHeaderService.enqueueMessageHeader(any())(any[HeaderCarrier]))
         .thenReturn(Future.successful(enqueueMessageHeader))
-      when(mockEnqueueClobService.enqueueClob(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(enqueue))
+      when(mockEnqueueClobService.enqueueClob(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueueClob))
       when(mockEnqueueLongService.postEnqueueLong(any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(enqueue))
+        .thenReturn(Future.successful(enqueueLong))
 
       val result = removeClientTrackingService.removeClientTracking(enqueueMessageHeaderRequest).futureValue
 
-      result shouldBe repayReallocationWithRepaymentsItem
+      result shouldBe trueStatus
 
       verify(mockEnqueueMessageHeaderService).enqueueMessageHeader(enqueueMessageHeaderRequest)
-      verify(mockEnqueueClobService).enqueueClob(enqueueClobRequest)
+      verify(mockEnqueueClobService, times(7)).enqueueClob(any[EnqueueClobRequest])(any[HeaderCarrier])
       verify(mockEnqueueLongService).postEnqueueLong(enqueueLongRequest)
     }
 
-    "delegate to connector and successfully return repayment reallocation summary with one reallocationFrom item" in new Setup {
-      when(mockRepaymentsService.getRepayments(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(emptyRepayments))
-      when(mockReallocationsFromService.getReallocationFromAccPeriod(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(reallocationFromWithOneItem))
-      when(mockReallocationsToService.getByAccountingPeriod(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(emptyReallocationTo))
-
-      val result = repayReallocationService.getRepayReallocationSummary(1L, 2L).futureValue
-
-      result shouldBe repayReallocationWithReallocationFromItem
-
-      verify(mockRepaymentsService).getRepayments(1L, 2L)
-      verify(mockReallocationsFromService).getReallocationFromAccPeriod(1L, 2L)
-      verify(mockReallocationsToService).getByAccountingPeriod(1L, 2L)
-    }
-
-    "delegate to connector and successfully return repayment reallocation summary with one reallocationTo item" in new Setup {
-      when(mockRepaymentsService.getRepayments(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(emptyRepayments))
-      when(mockReallocationsFromService.getReallocationFromAccPeriod(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(emptyReallocationFrom))
-      when(mockReallocationsToService.getByAccountingPeriod(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(reallocationToWithOneItem))
-
-      val result = repayReallocationService.getRepayReallocationSummary(1L, 2L).futureValue
-
-      result shouldBe repayReallocationWithReallocationToItem
-
-      verify(mockRepaymentsService).getRepayments(1L, 2L)
-      verify(mockReallocationsFromService).getReallocationFromAccPeriod(1L, 2L)
-      verify(mockReallocationsToService).getByAccountingPeriod(1L, 2L)
-    }
-
-    "delegate to connector and successfully return repayment reallocation summary with one of each collection" in new Setup {
-      when(mockRepaymentsService.getRepayments(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(repaymentsWithOneItem))
-      when(mockReallocationsFromService.getReallocationFromAccPeriod(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(reallocationFromWithOneItem))
-      when(mockReallocationsToService.getByAccountingPeriod(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(reallocationToWithOneItem))
-
-      val result = repayReallocationService.getRepayReallocationSummary(1L, 2L).futureValue
-
-      result shouldBe repayReallocationWithOneOfEachItem
-
-      verify(mockRepaymentsService).getRepayments(1L, 2L)
-      verify(mockReallocationsFromService).getReallocationFromAccPeriod(1L, 2L)
-      verify(mockReallocationsToService).getByAccountingPeriod(1L, 2L)
-    }
-
-    "delegate to connector and successfully return empty repayment reallocation summary" in new Setup {
-      when(mockRepaymentsService.getRepayments(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(emptyRepayments))
-      when(mockReallocationsFromService.getReallocationFromAccPeriod(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(emptyReallocationFrom))
-      when(mockReallocationsToService.getByAccountingPeriod(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(emptyReallocationTo))
-
-      val result = repayReallocationService.getRepayReallocationSummary(1L, 2L).futureValue
-
-      result shouldBe emptyRepayReallocation
-
-      verify(mockRepaymentsService).getRepayments(1L, 2L)
-      verify(mockReallocationsFromService).getReallocationFromAccPeriod(1L, 2L)
-      verify(mockReallocationsToService).getByAccountingPeriod(1L, 2L)
-    }
-
-    "propagate any errors or exceptions from one service" in new Setup {
-      when(mockRepaymentsService.getRepayments(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(repaymentsWithOneItem))
-      when(mockReallocationsFromService.getReallocationFromAccPeriod(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.failed(new RuntimeException("error")))
-      when(mockReallocationsToService.getByAccountingPeriod(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(emptyReallocationTo))
-
-      val ex = intercept[RuntimeException](repayReallocationService.getRepayReallocationSummary(1L, 2L).futureValue)
-
-      ex.getMessage should include("error")
-
-      verify(mockRepaymentsService).getRepayments(1L, 2L)
-      verify(mockReallocationsFromService).getReallocationFromAccPeriod(1L, 2L)
-      verifyNoInteractions(mockReallocationsToService)
-    }
-
-    "propagate any errors or exceptions from all services" in new Setup {
-      when(mockRepaymentsService.getRepayments(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.failed(new RuntimeException("error")))
-      when(mockReallocationsFromService.getReallocationFromAccPeriod(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.failed(new RuntimeException("error")))
-      when(mockReallocationsToService.getByAccountingPeriod(any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.failed(new RuntimeException("error")))
+    "propagate any errors when messageID in does not match messageID out from EnqueueClob calls" in new Setup {
+      when(mockEnqueueMessageHeaderService.enqueueMessageHeader(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueueMessageHeader))
+      when(mockEnqueueClobService.enqueueClob(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueueClob.copy(messageID = 67890)))
+      when(mockEnqueueLongService.postEnqueueLong(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueueLong))
 
       val ex = intercept[RuntimeException] {
-        repayReallocationService.getRepayReallocationSummary(1L, 2L).futureValue
+        removeClientTrackingService.removeClientTracking(enqueueMessageHeaderRequest).futureValue
       }
 
-      ex.getMessage should include("error")
+      ex.getMessage should include("MessageId could not be validated")
 
-      verify(mockRepaymentsService).getRepayments(1L, 2L)
-      verifyNoInteractions(mockReallocationsFromService)
-      verifyNoInteractions(mockReallocationsToService)
+      verify(mockEnqueueMessageHeaderService).enqueueMessageHeader(enqueueMessageHeaderRequest)
+      verify(mockEnqueueClobService, times(7)).enqueueClob(any[EnqueueClobRequest])(any[HeaderCarrier])
+      verify(mockEnqueueLongService).postEnqueueLong(enqueueLongRequest)
+    }
+
+    "propagate any errors when messageID in does not match messageID out from EnqueueLong calls" in new Setup {
+     when(mockEnqueueMessageHeaderService.enqueueMessageHeader(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueueMessageHeader))
+      when(mockEnqueueClobService.enqueueClob(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueueClob))
+      when(mockEnqueueLongService.postEnqueueLong(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueueLong.copy(messageID = 67890)))
+
+      val ex = intercept[RuntimeException] {
+        removeClientTrackingService.removeClientTracking(enqueueMessageHeaderRequest).futureValue
+      }
+
+      ex.getMessage should include("MessageId could not be validated")
+
+      verify(mockEnqueueMessageHeaderService).enqueueMessageHeader(enqueueMessageHeaderRequest)
+      verify(mockEnqueueClobService, times(7)).enqueueClob(any[EnqueueClobRequest])(any[HeaderCarrier])
+      verify(mockEnqueueLongService).postEnqueueLong(enqueueLongRequest)
+    }
+
+    "propagate any errors when messageID out is less than 0" in new Setup {
+      when(mockEnqueueMessageHeaderService.enqueueMessageHeader(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueueMessageHeader.copy(messageID = -1)))
+      when(mockEnqueueClobService.enqueueClob(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueueClob))
+      when(mockEnqueueLongService.postEnqueueLong(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueueLong))
+
+      val ex = intercept[RuntimeException] {
+        removeClientTrackingService.removeClientTracking(enqueueMessageHeaderRequest).futureValue
+      }
+
+      ex.getMessage should include("MessageId was less than 0")
+
+      verify(mockEnqueueMessageHeaderService).enqueueMessageHeader(enqueueMessageHeaderRequest)
+      verifyNoInteractions(mockEnqueueClobService)
+      verifyNoInteractions(mockEnqueueLongService)
     }
   }
 

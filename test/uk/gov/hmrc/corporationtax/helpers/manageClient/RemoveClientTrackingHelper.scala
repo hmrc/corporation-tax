@@ -16,14 +16,32 @@
 
 package uk.gov.hmrc.corporationtax.helpers.manageClient
 
-import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueMessageHeaderResponse, EnqueueMessageHeaderRequest}
-import uk.gov.hmrc.corporationtax.models.overarching.{Enqueue, EnqueueLongRequest}
+import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueClobRequest, EnqueueMessageHeaderRequest, EnqueueMessageHeaderResponse, RemoveClientTrackingStatus}
+import uk.gov.hmrc.corporationtax.models.overarching.EnqueueLongRequest
+import uk.gov.hmrc.corporationtax.models.manageClient.Enqueue => EnqueueClob
+import uk.gov.hmrc.corporationtax.models.overarching.Enqueue => EnqueueLong
+
+import java.time.{Clock, Instant, ZoneId}
 
 trait RemoveClientTrackingHelper {
 
-  val enqueue: Enqueue = Enqueue(
+  val trueStatus: RemoveClientTrackingStatus = RemoveClientTrackingStatus(
+    removeClientTracking = true
+  )
+
+  val fixedClock = Clock.fixed(
+    Instant.parse("2026-12-08T15:52:31.858Z"),
+    ZoneId.of("UTC")
+  )
+
+  val enqueueLong: EnqueueLong = EnqueueLong(
     messageID = 12345
   )
+
+  val enqueueClob: EnqueueClob = EnqueueClob(
+    messageID = 12345
+  )
+  
 
   val enqueueMessageHeader: EnqueueMessageHeaderResponse = EnqueueMessageHeaderResponse(
     messageID = 12345
@@ -44,19 +62,72 @@ trait RemoveClientTrackingHelper {
     replyQueue = "replyQueue1",
     correlationId = "correlationId1",
     filter = "filter1",
-    key = "key1",
+    key = "EVENT_TYPE",
     dataType = 1,
     numberValue = 1010
   )
 
-  val enqueueClobRequest = EnqueueClobRequest(
-    messageIdIn = 12345,
-    sender = "sender1",
-    queue = "queue1",
-    replyQueue = "replyQueue1",
-    correlationId = "correlationId1",
-    filter = "filter1",
-    key = "key1",
-    clob = "clob1"
-  )
+  val enqueueClobRequests: Seq[EnqueueClobRequest] =
+    Seq(
+      EnqueueClobRequest(
+      messageIdIn = 12345,
+      sender = "sender1",
+      queue = "queue1",
+      replyQueue = "replyQueue1",
+      correlationId = "correlationId1",
+      filter = "filter1",
+      key = "ggisDtstamp",
+      clob = "20261208 155231858"
+      ),
+      EnqueueClobRequest(
+        messageIdIn = 12345,
+        sender = "sender1",
+        queue = "queue1",
+        replyQueue = "replyQueue1",
+        correlationId = "correlationId1",
+        filter = "filter1",
+        key = "messageType",
+        clob = "AGENT_AUTH_PORTAL"
+      ),
+      EnqueueClobRequest(
+        messageIdIn = 12345,
+        sender = "sender1",
+        queue = "queue1",
+        replyQueue = "replyQueue1",
+        correlationId = "correlationId1",
+        filter = "filter1",
+        key = "additionalInfo",
+        clob = "Request client removal"
+      ),
+      EnqueueClobRequest(
+        messageIdIn = 12345,
+        sender = "sender1",
+        queue = "queue1",
+        replyQueue = "replyQueue1",
+        correlationId = "correlationId1",
+        filter = "filter1",
+        key = "gwAgentId",
+        clob = "request.agentCode"
+      ),
+      EnqueueClobRequest(
+        messageIdIn = 12345,
+        sender = "sender1",
+        queue = "queue1",
+        replyQueue = "replyQueue1",
+        correlationId = "correlationId1",
+        filter = "filter1",
+        key = "irClientRef",
+        clob = "request.utr"
+      ),
+      EnqueueClobRequest(
+        messageIdIn = 12345,
+        sender = "sender1",
+        queue = "queue1",
+        replyQueue = "replyQueue1",
+        correlationId = "correlationId1",
+        filter = "filter1",
+        key = "userId",
+        clob = "request.credId"
+      ),
+    )
 }
