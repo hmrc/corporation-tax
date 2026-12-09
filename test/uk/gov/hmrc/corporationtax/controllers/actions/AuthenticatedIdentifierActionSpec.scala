@@ -48,7 +48,7 @@ class AuthenticatedIdentifierActionSpec extends AnyWordSpec with Matchers {
 
     val id: String = UUID.randomUUID().toString
 
-    val agentCode: String = "12345"
+    val testAgentCode: Option[String] = Some("12345")
 
     val testUtr: String = "STN005"
 
@@ -113,7 +113,11 @@ class AuthenticatedIdentifierActionSpec extends AnyWordSpec with Matchers {
   "Request contains expected:: enrollments | affinityGroup | credentialRole " should {
     "must process request with AgentEnrollments :: return 200:OK " in new Fixture {
       when(mockAuthConnector.authorise[RetrievalsType](any(), any())(any(), any()))
-        .thenReturn(Future.successful(Some(id) ~ agentEnrollments ~ Some(Agent) ~ Some(User) ~ Some(testCredentials) ~ agentCode))
+        .thenReturn(
+          Future.successful(
+            Some(id) ~ agentEnrollments ~ Some(Agent) ~ Some(User) ~ Some(testCredentials) ~ testAgentCode
+          )
+        )
 
       running(application) {
         val authAction = new AuthenticatedIdentifierAction(mockAuthConnector, bodyParsers)
@@ -127,7 +131,9 @@ class AuthenticatedIdentifierActionSpec extends AnyWordSpec with Matchers {
     "must NOT process request with inactive AgentEnrollments :: return 403:Forbidden " in new Fixture {
       when(mockAuthConnector.authorise[RetrievalsType](any(), any())(any(), any()))
         .thenReturn(
-          Future.successful(Some(id) ~ agentEnrollmentsNotActive ~ Some(Agent) ~ Some(User) ~ Some(testCredentials) ~ agentCode)
+          Future.successful(
+            Some(id) ~ agentEnrollmentsNotActive ~ Some(Agent) ~ Some(User) ~ Some(testCredentials) ~ testAgentCode
+          )
         )
 
       running(application) {
@@ -143,7 +149,7 @@ class AuthenticatedIdentifierActionSpec extends AnyWordSpec with Matchers {
       when(mockAuthConnector.authorise[RetrievalsType](any(), any())(any(), any()))
         .thenReturn(
           Future.successful(
-            Some(id) ~ agentNotYetActiveEnrollment ~ Some(Agent) ~ Some(User) ~ Some(testCredentials) ~ agentCode
+            Some(id) ~ agentNotYetActiveEnrollment ~ Some(Agent) ~ Some(User) ~ Some(testCredentials) ~ testAgentCode
           )
         )
 
@@ -160,7 +166,7 @@ class AuthenticatedIdentifierActionSpec extends AnyWordSpec with Matchers {
       when(mockAuthConnector.authorise[RetrievalsType](any(), any())(any(), any()))
         .thenReturn(
           Future.successful(
-            Some(id) ~ orgEnrolment ~ Some(Organisation) ~ Some(User) ~ Some(testCredentials) ~ agentCode
+            Some(id) ~ orgEnrolment ~ Some(Organisation) ~ Some(User) ~ Some(testCredentials) ~ testAgentCode
           )
         )
 
@@ -175,7 +181,9 @@ class AuthenticatedIdentifierActionSpec extends AnyWordSpec with Matchers {
 
     "must NOT process request with OrgEnrollments and role Agent:: return 403:Forbidden " in new Fixture {
       when(mockAuthConnector.authorise[RetrievalsType](any(), any())(any(), any()))
-        .thenReturn(Future.successful(Some(id) ~ orgEnrolment ~ Some(Agent) ~ Some(User) ~ Some(testCredentials) ~ agentCode))
+        .thenReturn(
+          Future.successful(Some(id) ~ orgEnrolment ~ Some(Agent) ~ Some(User) ~ Some(testCredentials) ~ testAgentCode)
+        )
 
       running(application) {
         val authAction = new AuthenticatedIdentifierAction(mockAuthConnector, bodyParsers)
@@ -189,7 +197,9 @@ class AuthenticatedIdentifierActionSpec extends AnyWordSpec with Matchers {
     "must NOT process request with AgentEnrollments with Organisation and role Agent:: return 403:Forbidden " in new Fixture {
       when(mockAuthConnector.authorise[RetrievalsType](any(), any())(any(), any()))
         .thenReturn(
-          Future.successful(Some(id) ~ agentEnrollments ~ Some(Organisation) ~ Some(User) ~ Some(testCredentials) ~ agentCode)
+          Future.successful(
+            Some(id) ~ agentEnrollments ~ Some(Organisation) ~ Some(User) ~ Some(testCredentials) ~ testAgentCode
+          )
         )
 
       running(application) {

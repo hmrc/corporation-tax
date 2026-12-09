@@ -34,7 +34,7 @@ import uk.gov.hmrc.http.HeaderCarrier
 import scala.concurrent.{ExecutionContext, Future}
 
 class RemoveClientTrackingServiceSpec
-  extends AnyWordSpec
+    extends AnyWordSpec
     with Matchers
     with ScalaFutures
     with MockitoSugar
@@ -44,10 +44,11 @@ class RemoveClientTrackingServiceSpec
     private val cc: ControllerComponents = stubControllerComponents()
     implicit val hc: HeaderCarrier       = HeaderCarrier()
     implicit val ec: ExecutionContext    = cc.executionContext
+
     val mockEnqueueMessageHeaderService: EnqueueMessageHeaderService = mock[EnqueueMessageHeaderService]
-    val mockEnqueueClobService: EnqueueClobService = mock[EnqueueClobService]
-    val mockEnqueueLongService: EnqueueLongService = mock[EnqueueLongService]
-    val removeClientTrackingService = new RemoveClientTrackingService(
+    val mockEnqueueClobService: EnqueueClobService                   = mock[EnqueueClobService]
+    val mockEnqueueLongService: EnqueueLongService                   = mock[EnqueueLongService]
+    val removeClientTrackingService                                  = new RemoveClientTrackingService(
       mockEnqueueMessageHeaderService,
       mockEnqueueClobService,
       mockEnqueueLongService,
@@ -65,7 +66,9 @@ class RemoveClientTrackingServiceSpec
       when(mockEnqueueLongService.postEnqueueLong(any())(any[HeaderCarrier]))
         .thenReturn(Future.successful(enqueueLong))
 
-      val result = removeClientTrackingService.removeClientTracking(enqueueMessageHeaderRequest).futureValue
+      val result = removeClientTrackingService
+        .removeClientTracking(enqueueMessageHeaderRequest, agentCode, utr, credentialId)
+        .futureValue
 
       result shouldBe trueStatus
 
@@ -83,7 +86,9 @@ class RemoveClientTrackingServiceSpec
         .thenReturn(Future.successful(enqueueLong))
 
       val ex = intercept[RuntimeException] {
-        removeClientTrackingService.removeClientTracking(enqueueMessageHeaderRequest).futureValue
+        removeClientTrackingService
+          .removeClientTracking(enqueueMessageHeaderRequest, agentCode, utr, credentialId)
+          .futureValue
       }
 
       ex.getMessage should include("MessageId could not be validated")
@@ -94,7 +99,7 @@ class RemoveClientTrackingServiceSpec
     }
 
     "propagate any errors when messageID in does not match messageID out from EnqueueLong calls" in new Setup {
-     when(mockEnqueueMessageHeaderService.enqueueMessageHeader(any())(any[HeaderCarrier]))
+      when(mockEnqueueMessageHeaderService.enqueueMessageHeader(any())(any[HeaderCarrier]))
         .thenReturn(Future.successful(enqueueMessageHeader))
       when(mockEnqueueClobService.enqueueClob(any())(any[HeaderCarrier]))
         .thenReturn(Future.successful(enqueueClob))
@@ -102,7 +107,9 @@ class RemoveClientTrackingServiceSpec
         .thenReturn(Future.successful(enqueueLong.copy(messageID = 67890)))
 
       val ex = intercept[RuntimeException] {
-        removeClientTrackingService.removeClientTracking(enqueueMessageHeaderRequest).futureValue
+        removeClientTrackingService
+          .removeClientTracking(enqueueMessageHeaderRequest, agentCode, utr, credentialId)
+          .futureValue
       }
 
       ex.getMessage should include("MessageId could not be validated")
@@ -121,7 +128,9 @@ class RemoveClientTrackingServiceSpec
         .thenReturn(Future.successful(enqueueLong))
 
       val ex = intercept[RuntimeException] {
-        removeClientTrackingService.removeClientTracking(enqueueMessageHeaderRequest).futureValue
+        removeClientTrackingService
+          .removeClientTracking(enqueueMessageHeaderRequest, agentCode, utr, credentialId)
+          .futureValue
       }
 
       ex.getMessage should include("MessageId was less than 0")
@@ -133,4 +142,3 @@ class RemoveClientTrackingServiceSpec
   }
 
 }
-

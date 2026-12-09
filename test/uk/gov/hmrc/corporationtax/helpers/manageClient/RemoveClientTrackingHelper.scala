@@ -16,14 +16,20 @@
 
 package uk.gov.hmrc.corporationtax.helpers.manageClient
 
-import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueClobRequest, EnqueueMessageHeaderRequest, EnqueueMessageHeaderResponse, RemoveClientTrackingStatus}
+import uk.gov.hmrc.corporationtax.models.manageClient.{
+  EnqueueClobRequest, EnqueueMessageHeaderRequest, EnqueueMessageHeaderResponse, RemoveClientTrackingStatus
+}
 import uk.gov.hmrc.corporationtax.models.overarching.EnqueueLongRequest
-import uk.gov.hmrc.corporationtax.models.manageClient.Enqueue => EnqueueClob
-import uk.gov.hmrc.corporationtax.models.overarching.Enqueue => EnqueueLong
+import uk.gov.hmrc.corporationtax.models.manageClient.Enqueue as EnqueueClob
+import uk.gov.hmrc.corporationtax.models.overarching.Enqueue as EnqueueLong
 
 import java.time.{Clock, Instant, ZoneId}
 
 trait RemoveClientTrackingHelper {
+
+  val agentCode    = "agentCode1"
+  val utr          = "utr1"
+  val credentialId = "credentialId1"
 
   val trueStatus: RemoveClientTrackingStatus = RemoveClientTrackingStatus(
     removeClientTracking = true
@@ -41,7 +47,6 @@ trait RemoveClientTrackingHelper {
   val enqueueClob: EnqueueClob = EnqueueClob(
     messageID = 12345
   )
-  
 
   val enqueueMessageHeader: EnqueueMessageHeaderResponse = EnqueueMessageHeaderResponse(
     messageID = 12345
@@ -70,14 +75,14 @@ trait RemoveClientTrackingHelper {
   val enqueueClobRequests: Seq[EnqueueClobRequest] =
     Seq(
       EnqueueClobRequest(
-      messageIdIn = 12345,
-      sender = "sender1",
-      queue = "queue1",
-      replyQueue = "replyQueue1",
-      correlationId = "correlationId1",
-      filter = "filter1",
-      key = "ggisDtstamp",
-      clob = "20261208 155231858"
+        messageIdIn = 12345,
+        sender = "sender1",
+        queue = "queue1",
+        replyQueue = "replyQueue1",
+        correlationId = "correlationId1",
+        filter = "filter1",
+        key = "ggisDtstamp",
+        clob = "20261208 155231858"
       ),
       EnqueueClobRequest(
         messageIdIn = 12345,
@@ -128,6 +133,6 @@ trait RemoveClientTrackingHelper {
         filter = "filter1",
         key = "userId",
         clob = "request.credId"
-      ),
+      )
     )
 }

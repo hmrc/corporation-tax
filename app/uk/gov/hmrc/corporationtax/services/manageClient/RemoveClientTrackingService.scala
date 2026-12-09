@@ -18,7 +18,9 @@ package uk.gov.hmrc.corporationtax.services.manageClient
 
 import play.api.Logging
 import uk.gov.hmrc.corporationtax.services.overarching.EnqueueLongService
-import uk.gov.hmrc.corporationtax.models.manageClient.{EnqueueClobRequest, EnqueueMessageHeaderRequest, RemoveClientTrackingStatus}
+import uk.gov.hmrc.corporationtax.models.manageClient.{
+  EnqueueClobRequest, EnqueueMessageHeaderRequest, RemoveClientTrackingStatus
+}
 import play.api.libs.json.*
 import uk.gov.hmrc.corporationtax.models.overarching.EnqueueLongRequest
 import uk.gov.hmrc.corporationtax.services.clientExchangeProxy.SystemException
@@ -30,15 +32,16 @@ import uk.gov.hmrc.http.HeaderCarrier
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
-class RemoveClientTrackingService @Inject()(
+class RemoveClientTrackingService @Inject() (
   enqueueMessageHeaderService: EnqueueMessageHeaderService,
   enqueueClobService: EnqueueClobService,
   enqueueLongService: EnqueueLongService,
   clock: Clock
-)(implicit
-  ec: ExecutionContext) extends Logging {
+)(implicit ec: ExecutionContext)
+    extends Logging {
+  // TODO When BF39 merged, refactor bf to call removeClientTracking
 
-  def buildLongRequest(request: EnqueueMessageHeaderRequest, messageID: Long): EnqueueLongRequest = {
+  def buildLongRequest(request: EnqueueMessageHeaderRequest, messageID: Long): EnqueueLongRequest =
     EnqueueLongRequest(
       messageID.toInt,
       request.sender,
@@ -50,17 +53,22 @@ class RemoveClientTrackingService @Inject()(
       dataType = 1,
       numberValue = 1010
     )
-  }
 
-  def buildClobRequest(request: EnqueueMessageHeaderRequest, messageID: Long): Seq[EnqueueClobRequest] = {
-    val clobKey: Seq[(String, JsValue)] = Seq(
-      "ggisDtstamp" -> JsString(LocalDateTime.now(clock).format(formatter)),
-      "messageType" -> JsString("AGENT_AUTH_PORTAL"),
+  def buildClobRequest(
+    request: EnqueueMessageHeaderRequest,
+    messageID: Long,
+    agentCode: String,
+    utr: String,
+    credentialId: String
+  ): Seq[EnqueueClobRequest] = {
+    val clobKey: Seq[(String, JsString)] = Seq(
+      "ggisDtstamp"    -> JsString(LocalDateTime.now(clock).format(formatter)),
+      "messageType"    -> JsString("AGENT_AUTH_PORTAL"),
       "additionalInfo" -> JsString("Request client removal"),
-      "gwAgentId" -> JsString("request.agentCode"), //TODO Change after BF39 implementation
-      "irClientRef" -> JsString("request.utr"),
-      "userId" -> JsString("request.credId"),
-      "service" -> JsString("CT"),
+      "gwAgentId"      -> JsString(agentCode),
+      "irClientRef"    -> JsString(utr),
+      "userId"         -> JsString(credentialId),
+      "service"        -> JsString("CT")
     )
 
     clobKey.map { case (key, value) =>
@@ -78,16 +86,15 @@ class RemoveClientTrackingService @Inject()(
   }
 
   def validateMessageId(messageIdIn: Int, messageIdOut: Int): Boolean =
-    if (messageIdOut < 0) {
+    if (messageIdOut < 0 || messageIdIn != messageIdOut) {
       false
-    } else if (messageIdIn == messageIdOut) {
-      true
     } else {
-      false
+      true
     }
 
-  def removeClientTracking(request: EnqueueMessageHeaderRequest)(implicit
-    hc: HeaderCarrier
+  // AgentCode and credentialId coming from request body and utr coming from path param from BF39
+  def removeClientTracking(request: EnqueueMessageHeaderRequest, agentCode: String, utr: String, credentialId: String)(
+    implicit hc: HeaderCarrier
   ): Future[RemoveClientTrackingStatus] = {
     logger.info(
       s"Calling services for sender: ${request.sender}, queue: ${request.queue}, replyQueue: ${request.replyQueue}, correlationId: ${request.correlationId} and filter: ${request.filter}"
@@ -97,12 +104,12 @@ class RemoveClientTrackingService @Inject()(
       if (messageHeaderResponse.messageID < 0) {
         throw SystemException("MessageId was less than 0")
       } else {
-        val longRequest = buildLongRequest(request, messageHeaderResponse.messageID)
-        val clobRequests = buildClobRequest(request, messageHeaderResponse.messageID)
+        val longRequest      = buildLongRequest(request, messageHeaderResponse.messageID)
+        val clobRequests     = buildClobRequest(request, messageHeaderResponse.messageID, agentCode, utr, credentialId)
         val rawClobResponses = Future.traverse(clobRequests) { request =>
           enqueueClobService.enqueueClob(request)
         }
-        
+
         rawClobResponses.flatMap { clobResponses =>
           val clobStatus = clobRequests.corresponds(clobResponses) { (request, response) =>
             validateMessageId(request.messageIdIn, response.messageID)
@@ -112,6 +119,7 @@ class RemoveClientTrackingService @Inject()(
             if (longStatus && clobStatus) {
               RemoveClientTrackingStatus(true)
             } else {
+              logger.info("RemoveClientTrackingStatus: false")
               throw SystemException("MessageId could not be validated")
             }
           }
