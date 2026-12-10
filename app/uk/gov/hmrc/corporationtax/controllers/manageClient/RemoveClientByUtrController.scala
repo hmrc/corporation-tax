@@ -39,9 +39,6 @@ class RemoveClientByUtrController @Inject() (
     (request.irAgentReference, request.credentialId) match {
       case (Some(irAgentReference), credentialId) =>
         logger.info("Successfully retrieved agentReference and credentialId")
-
-        println("irAgentReference : $irAgentReference, credentialId : $credentialId, utr : $utr")
-
         service
           .removeClientByUtr(irAgentReference, credentialId, utr)
           .map { response =>
