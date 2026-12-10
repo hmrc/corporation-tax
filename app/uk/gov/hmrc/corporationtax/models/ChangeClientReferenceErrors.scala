@@ -30,10 +30,13 @@ case class HasNoClientErrors(value: String) extends ClientReferenceErrors {
   val message = s"Requested Client is not accessible: $value"
 }
 
-case class UnparsableUtrError(value: String) extends ClientReferenceErrors {
+//These errors are converted into Future.failed in the service
+sealed trait ChangeClientReferenceErrorInternalErrors extends ChangeClientReferenceErrors
+
+case class UnparsableUtrError(value: String) extends ChangeClientReferenceErrorInternalErrors {
   val message = s"The given UTR cannot be parsed into Long: $value"
 }
 
-case class InvalidMessageStateError(value: String) extends ClientReferenceErrors {
+case class InvalidMessageStateError(value: String) extends ChangeClientReferenceErrorInternalErrors {
   val message = s"Invalid state for messageId: $value"
 }

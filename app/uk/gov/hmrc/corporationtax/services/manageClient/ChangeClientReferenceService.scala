@@ -17,8 +17,13 @@
 package uk.gov.hmrc.corporationtax.services.manageClient
 
 import play.api.Logging
-import uk.gov.hmrc.corporationtax.models.manageClient.{ChangeClientReferenceResponse, EnqueueClobRequest, EnqueueMessageHeaderRequest}
-import uk.gov.hmrc.corporationtax.models.{ChangeClientReferenceErrors, ClientSizeGreaterThanOne, HasNoClientErrors, InvalidMessageStateError, UnparsableUtrError}
+import uk.gov.hmrc.corporationtax.models.manageClient.{
+  ChangeClientReferenceResponse, EnqueueClobRequest, EnqueueMessageHeaderRequest
+}
+import uk.gov.hmrc.corporationtax.models.{
+  ChangeClientReferenceErrors, ClientReferenceErrors, ClientSizeGreaterThanOne, HasNoClientErrors,
+  InvalidMessageStateError, UnparsableUtrError
+}
 import uk.gov.hmrc.corporationtax.services.HasClientService
 import uk.gov.hmrc.corporationtax.services.clientExchangeProxy.SystemException
 import uk.gov.hmrc.corporationtax.utils.EmptyAndZeroConstants.{emptyString, zeroValue}
@@ -48,13 +53,16 @@ class ChangeClientReferenceService @Inject() (
     credentialID: String,
     utr: String,
     agentOwnReference: String
-  )(implicit hc: HeaderCarrier): Future[Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse]] =
+  )(implicit hc: HeaderCarrier): Future[Either[ClientReferenceErrors, ChangeClientReferenceResponse]] =
     callGetClientsByUTR(irAgentReference, credentialID, utr, agentOwnReference).flatMap {
       case Left(error: InvalidMessageStateError) =>
         Future.failed(SystemException(s"Invalid messageId: ${error.message}"))
-      case Left(error) =>
+      case Left(error: UnparsableUtrError)       =>
+        Future.failed(new IllegalStateException("UTR couldn't be parsed from GetClientsByUTR response"))
+      case Left(error: ClientReferenceErrors)    =>
         Future.successful(Left(error))
-      case Right(response) =>
+      case Right(response)                       =>
+        logger.info("ClientReference changed successfully")
         Future.successful(Right(response))
     }
 
@@ -116,12 +124,16 @@ class ChangeClientReferenceService @Inject() (
     agentReference: String,
     utr: String
   )(implicit hc: HeaderCarrier): Future[Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse]] =
+    logger.info("Invoking EnqueueClob service using PrimaryKnownFact key")
     enqueueClob(messageIdIn, "PrimaryKnownFact", utr).flatMap {
       case Left(error) => Future.successful(Left(error))
       case Right(_)    =>
+        logger.info("Invoking EnqueueClobService using Service key")
         enqueueClob(messageIdIn, "Service", "CT").flatMap {
           case Left(error) => Future.successful(Left(error))
-          case Right(_)    => enqueueClob(messageIdIn, "AgentOwnRef", agentReference)
+          case Right(_)    =>
+            logger.info("Invoking EnqueueClobService using AgentOwnRef key")
+            enqueueClob(messageIdIn, "AgentOwnRef", agentReference)
         }
     }
 

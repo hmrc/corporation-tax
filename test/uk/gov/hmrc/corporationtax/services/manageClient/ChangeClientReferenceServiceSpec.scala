@@ -1,3 +1,19 @@
+/*
+ * Copyright 2026 HM Revenue & Customs
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package uk.gov.hmrc.corporationtax.services.manageClient
 
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
@@ -9,7 +25,10 @@ import org.scalatestplus.mockito.MockitoSugar
 import play.api.mvc.ControllerComponents
 import play.api.test.Helpers.stubControllerComponents
 import uk.gov.hmrc.corporationtax.models.manageClient.*
-import uk.gov.hmrc.corporationtax.models.{ChangeClientReferenceErrors, ClientSizeGreaterThanOne, HasClientResponse, HasNoClientErrors, InvalidMessageStateError, UnparsableUtrError}
+import uk.gov.hmrc.corporationtax.models.{
+  ChangeClientReferenceErrors, ClientSizeGreaterThanOne, HasClientResponse, HasNoClientErrors, InvalidMessageStateError,
+  UnparsableUtrError
+}
 import uk.gov.hmrc.corporationtax.services.HasClientService
 import uk.gov.hmrc.corporationtax.services.clientExchangeProxy.SystemException
 import uk.gov.hmrc.corporationtax.utils.EmptyAndZeroConstants.emptyString
@@ -112,7 +131,7 @@ class ChangeClientReferenceServiceSpec extends AnyWordSpec with Matchers with Sc
               companyRegNo = Some("01234A"),
               companyName = "ABC Limited",
               agentOwnRef = Some("ABC10")
-            ),
+            )
           ),
           clientNameStartChars = List(
             "A"
@@ -122,7 +141,8 @@ class ChangeClientReferenceServiceSpec extends AnyWordSpec with Matchers with Sc
         when(mockClientsByUTRService.getClientByUtr(any(), any(), any())(any[HeaderCarrier]))
           .thenReturn(Future.successful(multipleClients))
 
-        val result: Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse] = service.changeClientReference(irAgentReference,credentialId, utr, agentReferenceValue).futureValue
+        val result: Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse] =
+          service.changeClientReference(irAgentReference, credentialId, utr, agentReferenceValue).futureValue
 
         result shouldBe Left(
           ClientSizeGreaterThanOne("Multiple clients found")
@@ -136,7 +156,7 @@ class ChangeClientReferenceServiceSpec extends AnyWordSpec with Matchers with Sc
         verifyNoMoreInteractions(mockClientsByUTRService)
 
       }
-      "return Left(HasNoClientErrors) when hasClientService returns false" in new Fixture{
+      "return Left(HasNoClientErrors) when hasClientService returns false" in new Fixture {
         val singleClient: AllClients = AllClients(
           clientCount = 2,
           clientList = List(
@@ -158,7 +178,8 @@ class ChangeClientReferenceServiceSpec extends AnyWordSpec with Matchers with Sc
         when(mockHasClientService.hasClient(any(), any(), any())(any[HeaderCarrier]))
           .thenReturn(Future.successful(HasClientResponse(status = false)))
 
-        val result: Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse] = service.changeClientReference(irAgentReference, credentialId, utr, agentReferenceValue).futureValue
+        val result: Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse] =
+          service.changeClientReference(irAgentReference, credentialId, utr, agentReferenceValue).futureValue
 
         result shouldBe Left(
           HasNoClientErrors("Cannot find the requested client")
@@ -173,12 +194,12 @@ class ChangeClientReferenceServiceSpec extends AnyWordSpec with Matchers with Sc
         verifyNoMoreInteractions(mockHasClientService)
 
       }
-      "return Left(UnparsableUtrError) when the client's UTR cannot be parsed into Long" in new Fixture {
+      "return IllegalStateException when the client's UTR cannot be parsed into Long" in new Fixture {
         val singleClient: AllClients = AllClients(
           clientCount = 2,
           clientList = List(
             ClientList(
-              utr = "12345lKHW", //invalidUTR
+              utr = "12345lKHW", // invalidUTR
               companyRegNo = Some("01234A"),
               companyName = "ABC Limited",
               agentOwnRef = Some("ABC10")
@@ -192,9 +213,10 @@ class ChangeClientReferenceServiceSpec extends AnyWordSpec with Matchers with Sc
         when(mockClientsByUTRService.getClientByUtr(any(), any(), any())(any[HeaderCarrier]))
           .thenReturn(Future.successful(singleClient))
 
-        val result: Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse] = service.changeClientReference(irAgentReference, credentialId, utr, agentReferenceValue).futureValue
+        val ex: Throwable =
+          service.changeClientReference(irAgentReference, credentialId, utr, agentReferenceValue).failed.futureValue
 
-        result shouldBe Left(UnparsableUtrError("Client's Utr couldn't be parsed into Long"))
+        ex shouldBe a[IllegalStateException]
 
         verify(mockClientsByUTRService, times(1)).getClientByUtr(any(), any(), any())(any[HeaderCarrier])
         verifyNoInteractions(mockEnqueueMessageHeaderService)
@@ -231,9 +253,8 @@ class ChangeClientReferenceServiceSpec extends AnyWordSpec with Matchers with Sc
       when(mockEnqueueMessageHeaderService.enqueueMessageHeader(any())(any[HeaderCarrier]))
         .thenReturn(Future.successful(EnqueueMessageHeaderResponse(messageId)))
 
-
-      val ex: Throwable = service.changeClientReference(irAgentReference, credentialId , utr , agentReferenceValue).failed.futureValue
-
+      val ex: Throwable =
+        service.changeClientReference(irAgentReference, credentialId, utr, agentReferenceValue).failed.futureValue
 
       ex shouldBe a[SystemException]
 
@@ -247,15 +268,14 @@ class ChangeClientReferenceServiceSpec extends AnyWordSpec with Matchers with Sc
 
       verifyNoInteractions(mockEnqueueClobService)
 
-
     }
     "return Exception when any of the service calls fails" in new Fixture {
 
       when(mockClientsByUTRService.getClientByUtr(any(), any(), any())(any[HeaderCarrier]))
         .thenReturn(Future.failed(new RuntimeException("Boom")))
 
-      val ex: Exception = intercept[Exception]{
-        service.changeClientReference(irAgentReference, credentialId , utr , agentReferenceValue).futureValue
+      val ex: Exception = intercept[Exception] {
+        service.changeClientReference(irAgentReference, credentialId, utr, agentReferenceValue).futureValue
       }
 
       ex.getMessage should include("Boom")

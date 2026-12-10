@@ -16,4 +16,10 @@
 
 package uk.gov.hmrc.corporationtax.models.manageClient
 
-case class ChangeClientReferenceResponse (changeStatus: Boolean)
+import play.api.libs.json.{Json, OFormat}
+
+case class ChangeClientReferenceResponse(changeStatus: Boolean)
+
+object ChangeClientReferenceResponse {
+  implicit val format: OFormat[ChangeClientReferenceResponse] = Json.format[ChangeClientReferenceResponse]
+}
