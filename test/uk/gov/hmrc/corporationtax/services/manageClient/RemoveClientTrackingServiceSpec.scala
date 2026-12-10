@@ -91,11 +91,11 @@ class RemoveClientTrackingServiceSpec
           .futureValue
       }
 
-      ex.getMessage should include("MessageId could not be validated")
+      ex.getMessage should include("MessageId could not be validated for Enqueue Clob responses")
 
       verify(mockEnqueueMessageHeaderService).enqueueMessageHeader(enqueueMessageHeaderRequest)
-      verify(mockEnqueueClobService, times(7)).enqueueClob(any[EnqueueClobRequest])(any[HeaderCarrier])
-      verify(mockEnqueueLongService).postEnqueueLong(enqueueLongRequest)
+      verify(mockEnqueueClobService, times(1)).enqueueClob(any[EnqueueClobRequest])(any[HeaderCarrier])
+      verifyNoInteractions(mockEnqueueLongService)
     }
 
     "propagate any errors when messageID in does not match messageID out from EnqueueLong calls" in new Setup {
@@ -112,7 +112,7 @@ class RemoveClientTrackingServiceSpec
           .futureValue
       }
 
-      ex.getMessage should include("MessageId could not be validated")
+      ex.getMessage should include("MessageId could not be validated for Enqueue Long responses")
 
       verify(mockEnqueueMessageHeaderService).enqueueMessageHeader(enqueueMessageHeaderRequest)
       verify(mockEnqueueClobService, times(7)).enqueueClob(any[EnqueueClobRequest])(any[HeaderCarrier])

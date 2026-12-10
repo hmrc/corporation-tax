@@ -19,7 +19,7 @@ package uk.gov.hmrc.corporationtax.services.manageClient
 import play.api.Logging
 import uk.gov.hmrc.corporationtax.services.overarching.EnqueueLongService
 import uk.gov.hmrc.corporationtax.models.manageClient.{
-  EnqueueClobRequest, EnqueueMessageHeaderRequest, RemoveClientTrackingStatus
+  Enqueue, EnqueueClobRequest, EnqueueMessageHeaderRequest, RemoveClientTrackingStatus
 }
 import play.api.libs.json.*
 import uk.gov.hmrc.corporationtax.models.overarching.EnqueueLongRequest
@@ -104,26 +104,35 @@ class RemoveClientTrackingService @Inject() (
       if (messageHeaderResponse.messageID < 0) {
         throw SystemException("MessageId was less than 0")
       } else {
-        val longRequest      = buildLongRequest(request, messageHeaderResponse.messageID)
-        val clobRequests     = buildClobRequest(request, messageHeaderResponse.messageID, agentCode, utr, credentialId)
-        val rawClobResponses = Future.traverse(clobRequests) { request =>
-          enqueueClobService.enqueueClob(request)
-        }
+        val longRequest  = buildLongRequest(request, messageHeaderResponse.messageID)
+        val clobRequests = buildClobRequest(request, messageHeaderResponse.messageID, agentCode, utr, credentialId)
 
-        rawClobResponses.flatMap { clobResponses =>
-          val clobStatus = clobRequests.corresponds(clobResponses) { (request, response) =>
-            validateMessageId(request.messageIdIn, response.messageID)
-          }
-          enqueueLongService.postEnqueueLong(longRequest).map { longResponse =>
-            val longStatus = validateMessageId(longRequest.messageIdIn, longResponse.messageID)
-            if (longStatus && clobStatus) {
-              RemoveClientTrackingStatus(true)
-            } else {
-              logger.info("RemoveClientTrackingStatus: false")
-              throw SystemException("MessageId could not be validated")
+        clobRequests
+          .foldLeft(Future.successful(Seq.empty[Enqueue])) { (rawClobResponses, request) =>
+            rawClobResponses.flatMap { clobResponses =>
+              enqueueClobService.enqueueClob(request).flatMap { response =>
+                println(validateMessageId(request.messageIdIn, response.messageID))
+                if (validateMessageId(request.messageIdIn, response.messageID)) {
+                  Future.successful(clobResponses :+ response)
+                } else {
+                  Future.failed(
+                    SystemException("MessageId could not be validated for Enqueue Clob responses")
+                  )
+                }
+              }
             }
           }
-        }
+          .flatMap { _ =>
+            enqueueLongService.postEnqueueLong(longRequest).map { longResponse =>
+              val longStatus = validateMessageId(longRequest.messageIdIn, longResponse.messageID)
+              if (longStatus) {
+                RemoveClientTrackingStatus(true)
+              } else {
+                logger.info("RemoveClientTrackingStatus: false")
+                throw SystemException("MessageId could not be validated for Enqueue Long responses")
+              }
+            }
+          }
       }
     }
   }
