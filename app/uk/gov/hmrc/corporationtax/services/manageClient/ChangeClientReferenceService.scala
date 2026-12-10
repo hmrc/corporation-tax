@@ -17,13 +17,10 @@
 package uk.gov.hmrc.corporationtax.services.manageClient
 
 import play.api.Logging
-import uk.gov.hmrc.corporationtax.models.manageClient.{
-  ChangeClientReferenceResponse, EnqueueClobRequest, EnqueueMessageHeaderRequest
-}
-import uk.gov.hmrc.corporationtax.models.{
-  ChangeClientReferenceErrors, ClientSizeGreaterThanOne, HasNoClientErrors, InvalidMessageStateError, UnparsableUtrError
-}
+import uk.gov.hmrc.corporationtax.models.manageClient.{ChangeClientReferenceResponse, EnqueueClobRequest, EnqueueMessageHeaderRequest}
+import uk.gov.hmrc.corporationtax.models.{ChangeClientReferenceErrors, ClientSizeGreaterThanOne, HasNoClientErrors, InvalidMessageStateError, UnparsableUtrError}
 import uk.gov.hmrc.corporationtax.services.HasClientService
+import uk.gov.hmrc.corporationtax.services.clientExchangeProxy.SystemException
 import uk.gov.hmrc.corporationtax.utils.EmptyAndZeroConstants.{emptyString, zeroValue}
 import uk.gov.hmrc.http.HeaderCarrier
 
@@ -54,7 +51,7 @@ class ChangeClientReferenceService @Inject() (
   )(implicit hc: HeaderCarrier): Future[Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse]] =
     callGetClientsByUTR(irAgentReference, credentialID, utr, agentOwnReference).flatMap {
       case Left(error: InvalidMessageStateError) =>
-        Future.failed(new IllegalStateException(s"Invalid messageId response : error: ${error.message}"))
+        Future.failed(SystemException(s"Invalid messageId: ${error.message}"))
       case Left(error) =>
         Future.successful(Left(error))
       case Right(response) =>

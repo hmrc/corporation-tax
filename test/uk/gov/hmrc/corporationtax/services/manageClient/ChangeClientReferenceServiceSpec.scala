@@ -1,16 +1,17 @@
 package uk.gov.hmrc.corporationtax.services.manageClient
 
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
-import org.mockito.Mockito.{times, verify, verifyNoMoreInteractions, when}
+import org.mockito.Mockito.*
 import org.scalatest.concurrent.ScalaFutures
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.mvc.ControllerComponents
 import play.api.test.Helpers.stubControllerComponents
-import uk.gov.hmrc.corporationtax.models.manageClient.{AllClients, ChangeClientReferenceResponse, ClientList, Enqueue, EnqueueClobRequest, EnqueueMessageHeaderResponse}
+import uk.gov.hmrc.corporationtax.models.manageClient.*
 import uk.gov.hmrc.corporationtax.models.{ChangeClientReferenceErrors, ClientSizeGreaterThanOne, HasClientResponse, HasNoClientErrors, InvalidMessageStateError, UnparsableUtrError}
 import uk.gov.hmrc.corporationtax.services.HasClientService
+import uk.gov.hmrc.corporationtax.services.clientExchangeProxy.SystemException
 import uk.gov.hmrc.corporationtax.utils.EmptyAndZeroConstants.emptyString
 import uk.gov.hmrc.http.HeaderCarrier
 
@@ -23,8 +24,8 @@ class ChangeClientReferenceServiceSpec extends AnyWordSpec with Matchers with Sc
     implicit val hc: HeaderCarrier       = HeaderCarrier()
     implicit val ec: ExecutionContext    = cc.executionContext
 
-    val irAgentReference:String = "STN001"
-    val credentialId:String = "937663"
+    val irAgentReference: String = "STN001"
+    val credentialId: String     = "937663"
 
     val primaryKnownFactKey = "PrimaryKnownFact"
     val utr                 = "876363"
@@ -51,17 +52,222 @@ class ChangeClientReferenceServiceSpec extends AnyWordSpec with Matchers with Sc
 
   "changeClientReference" should {
 
-    "return Right(ChangeClientReferenceResponse)" when {}
-    "return Left(errors)" when {
+    "return Right(ChangeClientReferenceResponse(changeStatus = true) when ClientsByUTRService, HasClientService, EnqueueMessageHeaderService and EnqueueClobService call succeeds" in new Fixture {
 
-      "GetClientsByUtrService returns multiple clients throws Left(ClientSizeGreaterThanOne)" in {}
-      "The given client doesn't belong to the Agent return Left(HasNoClientErrors)" in {}
-      "The client's UTR cannot be parsed into Long return Left(UnparsableUtrError) when " in {}
-      "The messageId is negative throw Left(InvalidMessageStateError)" in {}
-      "The messageId is negative and messageIdIn is not equal to messageIdOut throw Left(InvalidMessageStateError)" in {}
+      val messageId: Int = 12345
+
+      val singleClient: AllClients = AllClients(
+        clientCount = 1,
+        clientList = List(
+          ClientList(
+            utr = "12345",
+            companyRegNo = Some("01234A"),
+            companyName = "ABC Limited",
+            agentOwnRef = Some("ABC10")
+          )
+        ),
+        clientNameStartChars = List(
+          "A"
+        )
+      )
+
+      when(mockClientsByUTRService.getClientByUtr(any(), any(), any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(singleClient))
+
+      when(mockHasClientService.hasClient(any(), any(), any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(HasClientResponse(status = true)))
+
+      when(mockEnqueueMessageHeaderService.enqueueMessageHeader(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(EnqueueMessageHeaderResponse(messageId)))
+
+      when(mockEnqueueClobService.enqueueClob(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(Enqueue(messageId)))
+
+      val result: Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse] =
+        service.changeClientReference(irAgentReference, credentialId, utr, agentReferenceValue).futureValue
+
+      result shouldBe Right(ChangeClientReferenceResponse(changeStatus = true))
+
+      verify(mockClientsByUTRService, times(1)).getClientByUtr(any(), any(), any())(any[HeaderCarrier])
+      verify(mockHasClientService, times(1)).hasClient(any(), any(), any())(any[HeaderCarrier])
+      verify(mockEnqueueMessageHeaderService, times(1)).enqueueMessageHeader(any())(any[HeaderCarrier])
+      verify(mockEnqueueClobService, times(3)).enqueueClob(any())(any[HeaderCarrier])
+
+      verifyNoMoreInteractions(mockClientsByUTRService)
+
     }
+    "return Left(errors)" should {
+      "return Left(ClientSizeGreaterThanOne) when ClientsByUTRService return multiple clients" in new Fixture {
+        val multipleClients: AllClients = AllClients(
+          clientCount = 2,
+          clientList = List(
+            ClientList(
+              utr = "12345",
+              companyRegNo = Some("01234A"),
+              companyName = "ABC Limited",
+              agentOwnRef = Some("ABC10")
+            ),
+            ClientList(
+              utr = "12345",
+              companyRegNo = Some("01234A"),
+              companyName = "ABC Limited",
+              agentOwnRef = Some("ABC10")
+            ),
+          ),
+          clientNameStartChars = List(
+            "A"
+          )
+        )
 
-    "return Exception when any of the service calls fails" in {}
+        when(mockClientsByUTRService.getClientByUtr(any(), any(), any())(any[HeaderCarrier]))
+          .thenReturn(Future.successful(multipleClients))
+
+        val result: Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse] = service.changeClientReference(irAgentReference,credentialId, utr, agentReferenceValue).futureValue
+
+        result shouldBe Left(
+          ClientSizeGreaterThanOne("Multiple clients found")
+        )
+
+        verify(mockClientsByUTRService, times(1)).getClientByUtr(any(), any(), any())(any[HeaderCarrier])
+        verifyNoInteractions(mockHasClientService)
+        verifyNoInteractions(mockEnqueueMessageHeaderService)
+        verifyNoInteractions(mockEnqueueClobService)
+
+        verifyNoMoreInteractions(mockClientsByUTRService)
+
+      }
+      "return Left(HasNoClientErrors) when hasClientService returns false" in new Fixture{
+        val singleClient: AllClients = AllClients(
+          clientCount = 2,
+          clientList = List(
+            ClientList(
+              utr = "12345",
+              companyRegNo = Some("01234A"),
+              companyName = "ABC Limited",
+              agentOwnRef = Some("ABC10")
+            )
+          ),
+          clientNameStartChars = List(
+            "A"
+          )
+        )
+
+        when(mockClientsByUTRService.getClientByUtr(any(), any(), any())(any[HeaderCarrier]))
+          .thenReturn(Future.successful(singleClient))
+
+        when(mockHasClientService.hasClient(any(), any(), any())(any[HeaderCarrier]))
+          .thenReturn(Future.successful(HasClientResponse(status = false)))
+
+        val result: Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse] = service.changeClientReference(irAgentReference, credentialId, utr, agentReferenceValue).futureValue
+
+        result shouldBe Left(
+          HasNoClientErrors("Cannot find the requested client")
+        )
+
+        verify(mockClientsByUTRService, times(1)).getClientByUtr(any(), any(), any())(any[HeaderCarrier])
+        verify(mockHasClientService, times(1)).hasClient(any(), any(), any())(any[HeaderCarrier])
+        verifyNoInteractions(mockEnqueueMessageHeaderService)
+        verifyNoInteractions(mockEnqueueClobService)
+
+        verifyNoMoreInteractions(mockClientsByUTRService)
+        verifyNoMoreInteractions(mockHasClientService)
+
+      }
+      "return Left(UnparsableUtrError) when the client's UTR cannot be parsed into Long" in new Fixture {
+        val singleClient: AllClients = AllClients(
+          clientCount = 2,
+          clientList = List(
+            ClientList(
+              utr = "12345lKHW", //invalidUTR
+              companyRegNo = Some("01234A"),
+              companyName = "ABC Limited",
+              agentOwnRef = Some("ABC10")
+            )
+          ),
+          clientNameStartChars = List(
+            "A"
+          )
+        )
+
+        when(mockClientsByUTRService.getClientByUtr(any(), any(), any())(any[HeaderCarrier]))
+          .thenReturn(Future.successful(singleClient))
+
+        val result: Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse] = service.changeClientReference(irAgentReference, credentialId, utr, agentReferenceValue).futureValue
+
+        result shouldBe Left(UnparsableUtrError("Client's Utr couldn't be parsed into Long"))
+
+        verify(mockClientsByUTRService, times(1)).getClientByUtr(any(), any(), any())(any[HeaderCarrier])
+        verifyNoInteractions(mockEnqueueMessageHeaderService)
+        verifyNoInteractions(mockEnqueueClobService)
+
+        verifyNoMoreInteractions(mockClientsByUTRService)
+
+      }
+    }
+    "return SystemException when subsequent calls return Left(InvalidMessageStateError)" in new Fixture {
+      val messageId: Int = -12345
+
+      val singleClient: AllClients = AllClients(
+        clientCount = 1,
+        clientList = List(
+          ClientList(
+            utr = "12345",
+            companyRegNo = Some("01234A"),
+            companyName = "ABC Limited",
+            agentOwnRef = Some("ABC10")
+          )
+        ),
+        clientNameStartChars = List(
+          "A"
+        )
+      )
+
+      when(mockClientsByUTRService.getClientByUtr(any(), any(), any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(singleClient))
+
+      when(mockHasClientService.hasClient(any(), any(), any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(HasClientResponse(status = true)))
+
+      when(mockEnqueueMessageHeaderService.enqueueMessageHeader(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(EnqueueMessageHeaderResponse(messageId)))
+
+
+      val ex: Throwable = service.changeClientReference(irAgentReference, credentialId , utr , agentReferenceValue).failed.futureValue
+
+
+      ex shouldBe a[SystemException]
+
+      verify(mockClientsByUTRService, times(1)).getClientByUtr(any(), any(), any())(any[HeaderCarrier])
+      verify(mockHasClientService, times(1)).hasClient(any(), any(), any())(any[HeaderCarrier])
+      verify(mockEnqueueMessageHeaderService, times(1)).enqueueMessageHeader(any())(any[HeaderCarrier])
+
+      verifyNoMoreInteractions(mockClientsByUTRService)
+      verifyNoMoreInteractions(mockHasClientService)
+      verifyNoMoreInteractions(mockEnqueueMessageHeaderService)
+
+      verifyNoInteractions(mockEnqueueClobService)
+
+
+    }
+    "return Exception when any of the service calls fails" in new Fixture {
+
+      when(mockClientsByUTRService.getClientByUtr(any(), any(), any())(any[HeaderCarrier]))
+        .thenReturn(Future.failed(new RuntimeException("Boom")))
+
+      val ex: Exception = intercept[Exception]{
+        service.changeClientReference(irAgentReference, credentialId , utr , agentReferenceValue).futureValue
+      }
+
+      ex.getMessage should include("Boom")
+
+      verify(mockClientsByUTRService, times(1)).getClientByUtr(any(), any(), any())(any[HeaderCarrier])
+      verifyNoInteractions(mockHasClientService)
+      verifyNoInteractions(mockEnqueueMessageHeaderService)
+      verifyNoInteractions(mockEnqueueClobService)
+
+      verifyNoMoreInteractions(mockClientsByUTRService)
+
+    }
 
   }
 
@@ -84,7 +290,8 @@ class ChangeClientReferenceServiceSpec extends AnyWordSpec with Matchers with Sc
           )
         ),
         clientNameStartChars = List(
-          "A", "D"
+          "A",
+          "D"
         )
       )
       when(mockClientsByUTRService.getClientByUtr(any(), any(), any())(any[HeaderCarrier]))
@@ -106,7 +313,7 @@ class ChangeClientReferenceServiceSpec extends AnyWordSpec with Matchers with Sc
         clientCount = 2,
         clientList = List(
           ClientList(
-            utr = "12345ABC", //invalid UTR
+            utr = "12345ABC", // invalid UTR
             companyRegNo = Some("01234A"),
             companyName = "ABC Limited",
             agentOwnRef = Some("ABC10")
@@ -136,10 +343,10 @@ class ChangeClientReferenceServiceSpec extends AnyWordSpec with Matchers with Sc
       val messageId: Int = 12345
 
       val singleClient: AllClients = AllClients(
-        clientCount = 2,
+        clientCount = 1,
         clientList = List(
           ClientList(
-            utr = "12345", //invalid UTR
+            utr = "12345",
             companyRegNo = Some("01234A"),
             companyName = "ABC Limited",
             agentOwnRef = Some("ABC10")
@@ -224,7 +431,7 @@ class ChangeClientReferenceServiceSpec extends AnyWordSpec with Matchers with Sc
       val result: Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse] =
         service.callHasClient(utr.toLong, irAgentReference, credentialId, agentReferenceValue).futureValue
 
-      result shouldBe Right(ChangeClientReferenceResponse(changeStatus= true))
+      result shouldBe Right(ChangeClientReferenceResponse(changeStatus = true))
 
       verify(mockHasClientService, times(1)).hasClient(any(), any(), any())(any[HeaderCarrier])
       verify(mockEnqueueMessageHeaderService, times(1)).enqueueMessageHeader(any())(any[HeaderCarrier])
@@ -279,7 +486,7 @@ class ChangeClientReferenceServiceSpec extends AnyWordSpec with Matchers with Sc
       val result: Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse] =
         service.callEnqueueMessageHeaderService(utr, agentReferenceValue).futureValue
 
-      result shouldBe Right(ChangeClientReferenceResponse(changeStatus= true))
+      result shouldBe Right(ChangeClientReferenceResponse(changeStatus = true))
 
       verify(mockEnqueueMessageHeaderService, times(1)).enqueueMessageHeader(any())(any[HeaderCarrier])
       verify(mockEnqueueClobService, times(3)).enqueueClob(any())(any[HeaderCarrier])
