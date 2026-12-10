@@ -17,8 +17,12 @@
 package uk.gov.hmrc.corporationtax.services.manageClient
 
 import play.api.Logging
-import uk.gov.hmrc.corporationtax.models.manageClient.{ChangeClientReferenceResponse, EnqueueClobRequest, EnqueueMessageHeaderRequest}
-import uk.gov.hmrc.corporationtax.models.{ChangeClientReferenceErrors, ClientSizeGreaterThanOne, HasNoClientErrors, InvalidMessageStateError, UnparsableUtrError}
+import uk.gov.hmrc.corporationtax.models.manageClient.{
+  ChangeClientReferenceResponse, EnqueueClobRequest, EnqueueMessageHeaderRequest
+}
+import uk.gov.hmrc.corporationtax.models.{
+  ChangeClientReferenceErrors, ClientSizeGreaterThanOne, HasNoClientErrors, InvalidMessageStateError, UnparsableUtrError
+}
 import uk.gov.hmrc.corporationtax.services.HasClientService
 import uk.gov.hmrc.corporationtax.utils.EmptyAndZeroConstants.{emptyString, zeroValue}
 import uk.gov.hmrc.http.HeaderCarrier
@@ -26,7 +30,7 @@ import uk.gov.hmrc.http.HeaderCarrier
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
-class ChangeClientReferenceService @Inject()(
+class ChangeClientReferenceService @Inject() (
   clientsByUTRService: GetClientsByUtrService,
   hasClientService: HasClientService,
   enqueueMessageHeaderService: EnqueueMessageHeaderService,
@@ -48,14 +52,34 @@ class ChangeClientReferenceService @Inject()(
     utr: String,
     agentOwnReference: String
   )(implicit hc: HeaderCarrier): Future[Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse]] =
+    callGetClientsByUTR(irAgentReference, credentialID, utr, agentOwnReference).flatMap {
+      case Left(error: InvalidMessageStateError) =>
+        Future.failed(new IllegalStateException(s"Invalid messageId response : error: ${error.message}"))
+      case Left(error) =>
+        Future.successful(Left(error))
+      case Right(response) =>
+        Future.successful(Right(response))
+    }
+
+  private[manageClient] def callGetClientsByUTR(
+    irAgentReference: String,
+    credentialID: String,
+    utr: String,
+    agentOwnReference: String
+  )(implicit hc: HeaderCarrier): Future[Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse]] =
     clientsByUTRService.getClientByUtr(irAgentReference, credentialID, utr).flatMap { allClientResponse =>
       if (allClientResponse.clientList.size == 1) {
         val clientUTR = allClientResponse.clientList.head.utr
         parseStringIntoLong(clientUTR) match {
-          case Some(utr) => callHasClient(utr, irAgentReference, credentialID, agentOwnReference: String)
-          case None      => Future.successful(Left(UnparsableUtrError("clientUtr couldn't be parsed into Long")))
+          case Some(utr) =>
+            logger.info(s"Invoking HasClientService")
+            callHasClient(utr, irAgentReference, credentialID, agentOwnReference: String)
+          case None      =>
+            logger.error("Cannot parse the given utr into Long")
+            Future.successful(Left(UnparsableUtrError("Client's Utr couldn't be parsed into Long")))
         }
       } else {
+        logger.error("Expected only one client but multiple clients were found")
         Future.successful(Left(ClientSizeGreaterThanOne("Multiple clients found")))
       }
     }
@@ -68,8 +92,10 @@ class ChangeClientReferenceService @Inject()(
   )(implicit hc: HeaderCarrier): Future[Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse]] =
     hasClientService.hasClient(utr, irAgentReference, credentialId).flatMap { hasClientResponse =>
       if (hasClientResponse.status) {
+        logger.info(s"Invoking EnqueueMessageHeaderService")
         callEnqueueMessageHeaderService(utr.toString, agentOwnRefService)
       } else {
+        logger.error(s"Requested client is not found")
         Future.successful(Left(HasNoClientErrors("Cannot find the requested client")))
       }
     }
@@ -80,7 +106,8 @@ class ChangeClientReferenceService @Inject()(
     enqueueMessageHeaderService.enqueueMessageHeader(enqueueMessageHeaderRequestObject).flatMap {
       enqueueMessageHeaderResponse =>
         if (enqueueMessageHeaderResponse.messageID < zeroValue) {
-          Future.successful(Left(InvalidMessageStateError("messageId is negative")))
+          logger.error(s"Message id is negative")
+          Future.successful(Left(InvalidMessageStateError("messageIdOut is negative")))
         } else {
           callEnqueueClobService(enqueueMessageHeaderResponse.messageID, agentReference, utr)
         }
@@ -106,9 +133,11 @@ class ChangeClientReferenceService @Inject()(
   ): Future[Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse]] =
     enqueueClobService.enqueueClob(constructEnqueueClobRequestObject(messageIdIn.toInt, key, value)).map { response =>
       if (response.messageID < 0 || messageIdIn != response.messageID) {
+        logger.error(s"MessageIdOut is negative or messageIdIn and messageIdOut are not equal")
         Left(InvalidMessageStateError("messageIdIn and messageIdOut are not equal or messageIdOut is negative"))
       } else {
-        Right(ChangeClientReferenceResponse(messageId = response.messageID))
+        logger.info(s"Client Reference changed successfully")
+        Right(ChangeClientReferenceResponse(changeStatus = true))
       }
 
     }
