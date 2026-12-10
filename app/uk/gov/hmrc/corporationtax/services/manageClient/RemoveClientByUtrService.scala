@@ -60,7 +60,7 @@ class RemoveClientByUtrService @Inject (
           val messageIdIn: Int = enqueueMessageHeaderResponse.messageID.toInt
 
           if (messageIdIn < 0) {
-            val errorMessage: String = "Failed to remove client by utr. messageId was less than 0. utr: $utr"
+            val errorMessage: String = s"Failed to remove client by utr. messageId was less than 0. utr: $utr"
             logger.error(errorMessage)
             RemoveClientStatus(false, errorMessage)
             throw new RuntimeException(errorMessage)
@@ -74,12 +74,12 @@ class RemoveClientByUtrService @Inject (
                 val messageIdOut: Int = clobResponse.messageID
 
                 if (messageIdOut < 0) {
-                  val errorMessage: String = "Failed to remove client by utr. messageIdOut was less than 0. utr: $utr"
+                  val errorMessage: String = s"Failed to remove client by utr. messageIdOut was less than 0. utr: $utr"
                   logger.error(errorMessage)
                   throw new RuntimeException(errorMessage)
                 } else if (messageIdOut != messageIdIn) {
                   val errorMessage: String =
-                    "Failed to remove client by utr. messageIdIn did not match messageIdOut. utr: $utr"
+                    s"Failed to remove client by utr. messageIdIn did not match messageIdOut. utr: $utr"
                   logger.error(errorMessage)
                   throw new RuntimeException(errorMessage)
                 } else {
@@ -92,7 +92,7 @@ class RemoveClientByUtrService @Inject (
         RemoveClientStatus(true, "Removed client by utr")
       } else {
         val errorMessage: String =
-          "Failed to remove client. Either clientCount was not equal to 1 or it did not have any clients. utr: $utr"
+          s"Failed to remove client. Either clientCount was not equal to 1 or it did not have any clients. utr: $utr"
         logger.error(errorMessage)
         throw new RuntimeException(errorMessage)
       }
