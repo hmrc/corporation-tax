@@ -17,12 +17,13 @@
 package uk.gov.hmrc.corporationtax.controllers.manageClient
 
 import play.api.Logging
-import play.api.libs.json.Json
+import play.api.libs.json.{JsError, JsValue, Json}
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
 import uk.gov.hmrc.corporationtax.controllers.actions.IdentifierAction
 import uk.gov.hmrc.corporationtax.services.manageClient.RemoveClientByUtrService
 import uk.gov.hmrc.http.UpstreamErrorResponse
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
+import uk.gov.hmrc.corporationtax.models.manageClient.RemoveClientRequest
 
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
@@ -35,12 +36,27 @@ class RemoveClientByUtrController @Inject() (
     extends BackendController(cc)
     with Logging {
 
-  def removeClientByUtr(utr: String): Action[AnyContent] = auth.async { implicit request =>
+  def removeClientByUtr(): Action[AnyContent] = auth.async { implicit request =>
     (request.irAgentReference, request.credentialId) match {
       case (Some(irAgentReference), credentialId) =>
+        
+        if (!request.hasBody) {
+          logger.info("Request does not have no body")
+          Future.successful(
+            BadRequest(
+              Json.obj(
+                "message" -> "Request does not have no body"
+              )
+            )
+          )
+        }
+        
         logger.info("Successfully retrieved agentReference and credentialId")
+
+        val removeClientRequest : RemoveClientRequest = RemoveClientRequest.toRemoveClientRequest(request.body.asJson)
+        
         service
-          .removeClientByUtr(irAgentReference, credentialId, utr)
+          .removeClientByUtr(irAgentReference, credentialId, removeClientRequest.utr)
           .map { response =>
             Ok(Json.toJson(response))
           }
