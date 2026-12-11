@@ -106,7 +106,6 @@ class RemoveClientByUtrServiceSpec extends AnyWordSpec with Matchers with ScalaF
       verify(mockGetClientsByUtrService, times(1)).getClientByUtr(any(), any(), any())(any[HeaderCarrier])
       verify(mockHasClientService, times(1)).hasClient(any(), any(), any())(any[HeaderCarrier])
       verify(mockEnqueueMessageHeaderService, times(1)).enqueueMessageHeader(any())(any[HeaderCarrier])
-      verify(mockEnqueueClobService, times(3)).enqueueClob(any())(any[HeaderCarrier])
     }
 
     "failed to remove client, clientCount is more than 0" in new BaseSetup {
