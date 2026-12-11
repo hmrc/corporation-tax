@@ -67,7 +67,7 @@ class RemoveClientTrackingServiceSpec
         .thenReturn(Future.successful(enqueueLong))
 
       val result = removeClientTrackingService
-        .removeClientTracking(enqueueMessageHeaderRequest, agentCode, utr, credentialId)
+        .removeClientTracking(agentCode, utr, credentialId)
         .futureValue
 
       result shouldBe trueStatus
@@ -87,7 +87,7 @@ class RemoveClientTrackingServiceSpec
 
       val ex = intercept[RuntimeException] {
         removeClientTrackingService
-          .removeClientTracking(enqueueMessageHeaderRequest, agentCode, utr, credentialId)
+          .removeClientTracking(agentCode, utr, credentialId)
           .futureValue
       }
 
@@ -108,7 +108,7 @@ class RemoveClientTrackingServiceSpec
 
       val ex = intercept[RuntimeException] {
         removeClientTrackingService
-          .removeClientTracking(enqueueMessageHeaderRequest, agentCode, utr, credentialId)
+          .removeClientTracking(agentCode, utr, credentialId)
           .futureValue
       }
 
@@ -129,7 +129,7 @@ class RemoveClientTrackingServiceSpec
 
       val ex = intercept[RuntimeException] {
         removeClientTrackingService
-          .removeClientTracking(enqueueMessageHeaderRequest, agentCode, utr, credentialId)
+          .removeClientTracking(agentCode, utr, credentialId)
           .futureValue
       }
 
@@ -139,6 +139,68 @@ class RemoveClientTrackingServiceSpec
       verifyNoInteractions(mockEnqueueClobService)
       verifyNoInteractions(mockEnqueueLongService)
     }
-  }
 
+    "propagate any errors or exceptions from the EnqueueMessageHeaderService" in new Setup {
+      when(mockEnqueueMessageHeaderService.enqueueMessageHeader(any())(any[HeaderCarrier]))
+        .thenReturn(Future.failed(new RuntimeException("error")))
+      when(mockEnqueueClobService.enqueueClob(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueueClob))
+      when(mockEnqueueLongService.postEnqueueLong(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueueLong))
+
+      val ex = intercept[RuntimeException] {
+        removeClientTrackingService
+          .removeClientTracking(agentCode, utr, credentialId)
+          .futureValue
+      }
+
+      ex.getMessage should include("error")
+
+      verify(mockEnqueueMessageHeaderService).enqueueMessageHeader(enqueueMessageHeaderRequest)
+      verifyNoInteractions(mockEnqueueClobService)
+      verifyNoInteractions(mockEnqueueLongService)
+    }
+
+    "propagate any errors or exceptions from the EnqueueClobService" in new Setup {
+      when(mockEnqueueMessageHeaderService.enqueueMessageHeader(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueueMessageHeader))
+      when(mockEnqueueClobService.enqueueClob(any())(any[HeaderCarrier]))
+        .thenReturn(Future.failed(new RuntimeException("error")))
+      when(mockEnqueueLongService.postEnqueueLong(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueueLong))
+
+      val ex = intercept[RuntimeException] {
+        removeClientTrackingService
+          .removeClientTracking(agentCode, utr, credentialId)
+          .futureValue
+      }
+
+      ex.getMessage should include("error")
+
+      verify(mockEnqueueMessageHeaderService).enqueueMessageHeader(enqueueMessageHeaderRequest)
+      verify(mockEnqueueClobService, times(1)).enqueueClob(any[EnqueueClobRequest])(any[HeaderCarrier])
+      verifyNoInteractions(mockEnqueueLongService)
+    }
+
+    "propagate any errors or exceptions from the EnqueueLongService" in new Setup {
+      when(mockEnqueueMessageHeaderService.enqueueMessageHeader(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueueMessageHeader))
+      when(mockEnqueueClobService.enqueueClob(any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(enqueueClob))
+      when(mockEnqueueLongService.postEnqueueLong(any())(any[HeaderCarrier]))
+        .thenReturn(Future.failed(new RuntimeException("error")))
+
+      val ex = intercept[RuntimeException] {
+        removeClientTrackingService
+          .removeClientTracking(agentCode, utr, credentialId)
+          .futureValue
+      }
+
+      ex.getMessage should include("error")
+
+      verify(mockEnqueueMessageHeaderService).enqueueMessageHeader(enqueueMessageHeaderRequest)
+      verify(mockEnqueueClobService, times(7)).enqueueClob(any[EnqueueClobRequest])(any[HeaderCarrier])
+      verify(mockEnqueueLongService).postEnqueueLong(enqueueLongRequest)
+    }
+  }
 }

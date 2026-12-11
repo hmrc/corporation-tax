@@ -53,20 +53,20 @@ trait RemoveClientTrackingHelper {
   )
 
   val enqueueMessageHeaderRequest = EnqueueMessageHeaderRequest(
-    sender = "sender1",
-    queue = "queue1",
-    replyQueue = "replyQueue1",
-    correlationId = "correlationId1",
-    filter = "filter1"
+    sender = "Portal",
+    queue = "Tracking",
+    replyQueue = "",
+    correlationId = "",
+    filter = "AGENTAUTH"
   )
 
   val enqueueLongRequest = EnqueueLongRequest(
     messageIdIn = 12345,
-    sender = "sender1",
-    queue = "queue1",
-    replyQueue = "replyQueue1",
-    correlationId = "correlationId1",
-    filter = "filter1",
+    sender = "Portal",
+    queue = "Tracking",
+    replyQueue = "",
+    correlationId = "",
+    filter = "AGENTAUTH",
     key = "EVENT_TYPE",
     dataType = 1,
     numberValue = 1010
@@ -76,61 +76,61 @@ trait RemoveClientTrackingHelper {
     Seq(
       EnqueueClobRequest(
         messageIdIn = 12345,
-        sender = "sender1",
-        queue = "queue1",
-        replyQueue = "replyQueue1",
-        correlationId = "correlationId1",
-        filter = "filter1",
+        sender = "Portal",
+        queue = "Tracking",
+        replyQueue = "",
+        correlationId = "",
+        filter = "AGENTAUTH",
         key = "ggisDtstamp",
         clob = "20261208 155231858"
       ),
       EnqueueClobRequest(
         messageIdIn = 12345,
-        sender = "sender1",
-        queue = "queue1",
-        replyQueue = "replyQueue1",
-        correlationId = "correlationId1",
-        filter = "filter1",
+        sender = "Portal",
+        queue = "Tracking",
+        replyQueue = "",
+        correlationId = "",
+        filter = "AGENTAUTH",
         key = "messageType",
         clob = "AGENT_AUTH_PORTAL"
       ),
       EnqueueClobRequest(
         messageIdIn = 12345,
-        sender = "sender1",
-        queue = "queue1",
-        replyQueue = "replyQueue1",
-        correlationId = "correlationId1",
-        filter = "filter1",
+        sender = "Portal",
+        queue = "Tracking",
+        replyQueue = "",
+        correlationId = "",
+        filter = "AGENTAUTH",
         key = "additionalInfo",
         clob = "Request client removal"
       ),
       EnqueueClobRequest(
         messageIdIn = 12345,
-        sender = "sender1",
-        queue = "queue1",
-        replyQueue = "replyQueue1",
-        correlationId = "correlationId1",
-        filter = "filter1",
+        sender = "Portal",
+        queue = "Tracking",
+        replyQueue = "",
+        correlationId = "",
+        filter = "AGENTAUTH",
         key = "gwAgentId",
         clob = "request.agentCode"
       ),
       EnqueueClobRequest(
         messageIdIn = 12345,
-        sender = "sender1",
-        queue = "queue1",
-        replyQueue = "replyQueue1",
-        correlationId = "correlationId1",
-        filter = "filter1",
+        sender = "Portal",
+        queue = "Tracking",
+        replyQueue = "",
+        correlationId = "",
+        filter = "AGENTAUTH",
         key = "irClientRef",
         clob = "request.utr"
       ),
       EnqueueClobRequest(
         messageIdIn = 12345,
-        sender = "sender1",
-        queue = "queue1",
-        replyQueue = "replyQueue1",
-        correlationId = "correlationId1",
-        filter = "filter1",
+        sender = "Portal",
+        queue = "Tracking",
+        replyQueue = "",
+        correlationId = "",
+        filter = "AGENTAUTH",
         key = "userId",
         clob = "request.credId"
       )

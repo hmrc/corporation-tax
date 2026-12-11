@@ -41,21 +41,28 @@ class RemoveClientTrackingService @Inject() (
     extends Logging {
   // TODO When BF39 merged, refactor bf to call removeClientTracking
 
-  def buildLongRequest(request: EnqueueMessageHeaderRequest, messageID: Long): EnqueueLongRequest =
+  val enqueueMessageHeaderRequest = EnqueueMessageHeaderRequest(
+    sender = "Portal",
+    queue = "Tracking",
+    replyQueue = "",
+    correlationId = "",
+    filter = "AGENTAUTH"
+  )
+
+  def buildLongRequest(messageID: Long): EnqueueLongRequest =
     EnqueueLongRequest(
       messageID.toInt,
-      request.sender,
-      request.queue,
-      request.replyQueue,
-      request.correlationId,
-      request.filter,
+      sender = "Portal",
+      queue = "Tracking",
+      replyQueue = "",
+      correlationId = "",
+      filter = "AGENTAUTH",
       key = "EVENT_TYPE",
       dataType = 1,
       numberValue = 1010
     )
 
   def buildClobRequest(
-    request: EnqueueMessageHeaderRequest,
     messageID: Long,
     agentCode: String,
     utr: String,
@@ -74,11 +81,11 @@ class RemoveClientTrackingService @Inject() (
     clobKey.map { case (key, value) =>
       EnqueueClobRequest(
         messageID.toInt,
-        request.sender,
-        request.queue,
-        request.replyQueue,
-        request.correlationId,
-        request.filter,
+        sender = "Portal",
+        queue = "Tracking",
+        replyQueue = "",
+        correlationId = "",
+        filter = "AGENTAUTH",
         key = key,
         clob = value.toString
       )
@@ -93,25 +100,24 @@ class RemoveClientTrackingService @Inject() (
     }
 
   // AgentCode and credentialId coming from request body and utr coming from path param from BF39
-  def removeClientTracking(request: EnqueueMessageHeaderRequest, agentCode: String, utr: String, credentialId: String)(
-    implicit hc: HeaderCarrier
+  def removeClientTracking(agentCode: String, utr: String, credentialId: String)(implicit
+    hc: HeaderCarrier
   ): Future[RemoveClientTrackingStatus] = {
     logger.info(
-      s"Calling services for sender: ${request.sender}, queue: ${request.queue}, replyQueue: ${request.replyQueue}, correlationId: ${request.correlationId} and filter: ${request.filter}"
+      s"Calling services for sender: ${enqueueMessageHeaderRequest.sender}, queue: ${enqueueMessageHeaderRequest.queue}, replyQueue: ${enqueueMessageHeaderRequest.replyQueue}, correlationId: ${enqueueMessageHeaderRequest.correlationId} and filter: ${enqueueMessageHeaderRequest.filter}"
     )
 
-    enqueueMessageHeaderService.enqueueMessageHeader(request).flatMap { messageHeaderResponse =>
+    enqueueMessageHeaderService.enqueueMessageHeader(enqueueMessageHeaderRequest).flatMap { messageHeaderResponse =>
       if (messageHeaderResponse.messageID < 0) {
         throw SystemException("MessageId was less than 0")
       } else {
-        val longRequest  = buildLongRequest(request, messageHeaderResponse.messageID)
-        val clobRequests = buildClobRequest(request, messageHeaderResponse.messageID, agentCode, utr, credentialId)
+        val longRequest  = buildLongRequest(messageHeaderResponse.messageID)
+        val clobRequests = buildClobRequest(messageHeaderResponse.messageID, agentCode, utr, credentialId)
 
         clobRequests
           .foldLeft(Future.successful(Seq.empty[Enqueue])) { (rawClobResponses, request) =>
             rawClobResponses.flatMap { clobResponses =>
               enqueueClobService.enqueueClob(request).flatMap { response =>
-                println(validateMessageId(request.messageIdIn, response.messageID))
                 if (validateMessageId(request.messageIdIn, response.messageID)) {
                   Future.successful(clobResponses :+ response)
                 } else {
