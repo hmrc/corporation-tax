@@ -50,17 +50,18 @@ class AuthenticatedIdentifierAction @Inject() (
           Retrievals.allEnrolments and
           Retrievals.affinityGroup and
           Retrievals.credentialRole and
-          Retrievals.credentials
+          Retrievals.credentials and
+          Retrievals.agentCode
       ) {
         case Some(_) ~ (allEnrolments @ Enrolments(enrolments)) ~ Some(Agent) ~ Some(User) ~ Some(
               Credentials(credId, _)
-            )
+            ) ~ agentCode
             if enrolments
               .find(_.key == agentEnrollment)
               .exists(e => permittedEnrollmentStates.contains(e.state.toLowerCase())) =>
           logger.info(s"Authorisation requested as Agent")
           val irAgentReference = AuthenticatedIdentifierAction.getAgentEnrolments(allEnrolments)
-          block(IdentifierRequest(request, credId, irAgentReference, Agent))
+          block(IdentifierRequest(request, credId, irAgentReference, agentCode, Agent))
 
         case _ ~ _ ~ _ ~ _ ~ _ =>
           throw InternalError("Authentication error: expected enrollments and/or affinity group not found")
