@@ -81,7 +81,7 @@ trait RemoveClientTrackingHelper {
         replyQueue = "",
         correlationId = "",
         filter = "AGENTAUTH",
-        key = "ggisDtstamp",
+        key = "GGIS_DTSTAMP",
         clob = "20261208 155231858"
       ),
       EnqueueClobRequest(
@@ -91,7 +91,7 @@ trait RemoveClientTrackingHelper {
         replyQueue = "",
         correlationId = "",
         filter = "AGENTAUTH",
-        key = "messageType",
+        key = "MESSAGE_TYPE",
         clob = "AGENT_AUTH_PORTAL"
       ),
       EnqueueClobRequest(
@@ -101,7 +101,7 @@ trait RemoveClientTrackingHelper {
         replyQueue = "",
         correlationId = "",
         filter = "AGENTAUTH",
-        key = "additionalInfo",
+        key = "ADDITIONAL_INFO",
         clob = "Request client removal"
       ),
       EnqueueClobRequest(
@@ -111,7 +111,7 @@ trait RemoveClientTrackingHelper {
         replyQueue = "",
         correlationId = "",
         filter = "AGENTAUTH",
-        key = "gwAgentId",
+        key = "GW_AGENT_ID",
         clob = "request.agentCode"
       ),
       EnqueueClobRequest(
@@ -121,7 +121,7 @@ trait RemoveClientTrackingHelper {
         replyQueue = "",
         correlationId = "",
         filter = "AGENTAUTH",
-        key = "irClientRef",
+        key = "IR_CLIENT_REF",
         clob = "request.utr"
       ),
       EnqueueClobRequest(
@@ -131,7 +131,7 @@ trait RemoveClientTrackingHelper {
         replyQueue = "",
         correlationId = "",
         filter = "AGENTAUTH",
-        key = "userId",
+        key = "USER_ID",
         clob = "request.credId"
       )
     )
