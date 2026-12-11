@@ -58,7 +58,7 @@ class RemoveClientTrackingServiceSpec
 
   "removeClientTracking" should {
 
-    "delegate to services and successfully return true Remove Client Tracking Status" in new Setup {
+    "delegate to enqueue services and successfully return true Remove Client Tracking Status" in new Setup {
       when(mockEnqueueMessageHeaderService.enqueueMessageHeader(any())(any[HeaderCarrier]))
         .thenReturn(Future.successful(enqueueMessageHeader))
       when(mockEnqueueClobService.enqueueClob(any())(any[HeaderCarrier]))
