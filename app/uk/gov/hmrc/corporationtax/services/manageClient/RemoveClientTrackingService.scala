@@ -72,10 +72,10 @@ class RemoveClientTrackingService @Inject() (
       "GGIS_DTSTAMP"    -> JsString(LocalDateTime.now(clock).format(formatter)),
       "MESSAGE_TYPE"    -> JsString("AGENT_AUTH_PORTAL"),
       "ADDITIONAL_INFO" -> JsString("Request client removal"),
-      "GW_AGENT_ID"      -> JsString(agentCode),
-      "IR_CLIENT_REF"    -> JsString(utr),
+      "GW_AGENT_ID"     -> JsString(agentCode),
+      "IR_CLIENT_REF"   -> JsString(utr),
       "USER_ID"         -> JsString(credentialId),
-      "Service"        -> JsString("CT")
+      "Service"         -> JsString("CT")
     )
 
     clobKey.map { case (key, value) =>
