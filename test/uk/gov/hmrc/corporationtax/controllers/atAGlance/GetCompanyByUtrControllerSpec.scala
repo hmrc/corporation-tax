@@ -40,43 +40,45 @@ class GetCompanyByUtrControllerSpec extends SpecBase {
 
     implicit val ec: ExecutionContext                    = cc.executionContext
     val fakeRequest: FakeRequest[AnyContentAsEmpty.type] = FakeRequest("GET", "/company-by-tax-reference")
-    val multipleMixedCompanies: CompanyByUtr = CompanyByUtr(List(
-      Company(
-        utr = "1234567890",
-        crn = None,
-        companyName = None,
-        irAgentId = None,
-        agentOwnRef = None
-      ),
-      Company(
-        utr = "1234567890",
-        crn = Some("12345678"),
-        companyName = Some("Acme Trading Ltd"),
-        irAgentId = Some("123456"),
-        agentOwnRef = Some("ACME-001")
-      ),
-      Company(
-        utr = "1234567890",
-        crn = None,
-        companyName = Some("Trading Ltd"),
-        irAgentId = None,
-        agentOwnRef = None
-      ),
-      Company(
-        utr = "1234567890",
-        crn = None,
-        companyName = None,
-        irAgentId = None,
-        agentOwnRef = Some("TRADING123")
+    val multipleMixedCompanies: CompanyByUtr             = CompanyByUtr(
+      List(
+        Company(
+          utr = "1234567890",
+          crn = None,
+          companyName = None,
+          irAgentId = None,
+          agentOwnRef = None
+        ),
+        Company(
+          utr = "1234567890",
+          crn = Some("12345678"),
+          companyName = Some("Acme Trading Ltd"),
+          irAgentId = Some("123456"),
+          agentOwnRef = Some("ACME-001")
+        ),
+        Company(
+          utr = "1234567890",
+          crn = None,
+          companyName = Some("Trading Ltd"),
+          irAgentId = None,
+          agentOwnRef = None
+        ),
+        Company(
+          utr = "1234567890",
+          crn = None,
+          companyName = None,
+          irAgentId = None,
+          agentOwnRef = Some("TRADING123")
+        )
       )
-    ))
+    )
 
     val emptyCompany: CompanyByUtr = CompanyByUtr(
       companyByUtr = List.empty
     )
 
-    val controller                                       = new GetCompanyByUtrController(cc, fakeIdentifierAction, mockService)
-    val taxReferenceNumber: Long                         = 4567891230L
+    val controller               = new GetCompanyByUtrController(cc, fakeIdentifierAction, mockService)
+    val taxReferenceNumber: Long = 4567891230L
 
   }
 

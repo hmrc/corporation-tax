@@ -25,12 +25,12 @@ object CompanyByUtr {
 }
 
 case class Company(
-                    utr: String,
-                    crn: Option[String],
-                    companyName: Option[String],
-                    irAgentId: Option[String],
-                    agentOwnRef: Option[String]
-                  )
+  utr: String,
+  crn: Option[String],
+  companyName: Option[String],
+  irAgentId: Option[String],
+  agentOwnRef: Option[String]
+)
 
 object Company {
   implicit val format: OFormat[Company] = Json.format[Company]

@@ -27,7 +27,7 @@ import org.scalatestplus.mockito.MockitoSugar.mock
 import play.api.mvc.ControllerComponents
 import play.api.test.Helpers.stubControllerComponents
 import uk.gov.hmrc.corporationtax.connectors.atAGlance.GetCompanyByUtrRdsProxyConnector
-import uk.gov.hmrc.corporationtax.models.atAGlance.{CompanyByUtr, Company}
+import uk.gov.hmrc.corporationtax.models.atAGlance.{Company, CompanyByUtr}
 import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -43,38 +43,40 @@ class GetCompanyByUtrServiceSpec extends AnyWordSpec with Matchers with ScalaFut
     val mockRds: GetCompanyByUtrRdsProxyConnector = mock[GetCompanyByUtrRdsProxyConnector]
     val service                                   = new GetCompanyByUtrService(mockRds)
 
-    val taxReferenceNumber: Long                         = 4567891230L
+    val taxReferenceNumber: Long = 4567891230L
 
-    val multipleMixedCompanies: CompanyByUtr = CompanyByUtr(List(
-      Company(
-        utr = "1234567890",
-        crn = None,
-        companyName = None,
-        irAgentId = None,
-        agentOwnRef = None
-      ),
-      Company(
-        utr = "1234567890",
-        crn = Some("12345678"),
-        companyName = Some("Acme Trading Ltd"),
-        irAgentId = Some("123456"),
-        agentOwnRef = Some("ACME-001")
-      ),
-      Company(
-        utr = "1234567890",
-        crn = None,
-        companyName = Some("Trading Ltd"),
-        irAgentId = None,
-        agentOwnRef = None
-      ),
-      Company(
-        utr = "1234567890",
-        crn = None,
-        companyName = None,
-        irAgentId = None,
-        agentOwnRef = Some("TRADING123")
+    val multipleMixedCompanies: CompanyByUtr = CompanyByUtr(
+      List(
+        Company(
+          utr = "1234567890",
+          crn = None,
+          companyName = None,
+          irAgentId = None,
+          agentOwnRef = None
+        ),
+        Company(
+          utr = "1234567890",
+          crn = Some("12345678"),
+          companyName = Some("Acme Trading Ltd"),
+          irAgentId = Some("123456"),
+          agentOwnRef = Some("ACME-001")
+        ),
+        Company(
+          utr = "1234567890",
+          crn = None,
+          companyName = Some("Trading Ltd"),
+          irAgentId = None,
+          agentOwnRef = None
+        ),
+        Company(
+          utr = "1234567890",
+          crn = None,
+          companyName = None,
+          irAgentId = None,
+          agentOwnRef = Some("TRADING123")
+        )
       )
-    ))
+    )
 
     val emptyCompany: CompanyByUtr = CompanyByUtr(
       companyByUtr = List.empty
@@ -97,7 +99,7 @@ class GetCompanyByUtrServiceSpec extends AnyWordSpec with Matchers with ScalaFut
       verify(mockRds, times(1)).getCompanyByUtr(any())(any[HeaderCarrier])
 
     }
-    
+
     "propagate any errors or exceptions from connector" in new BaseSetup {
 
       when(mockRds.getCompanyByUtr(any())(any[HeaderCarrier]))

@@ -27,8 +27,8 @@ import java.net.URL
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
-class GetCompanyByUtrRdsProxyConnector @Inject()(http: HttpClientV2, appConfig: AppConfig)(implicit
-                                                                                           ec: ExecutionContext
+class GetCompanyByUtrRdsProxyConnector @Inject() (http: HttpClientV2, appConfig: AppConfig)(implicit
+  ec: ExecutionContext
 ) extends Logging {
 
   def getCompanyByUtr(taxRef: Long)(implicit

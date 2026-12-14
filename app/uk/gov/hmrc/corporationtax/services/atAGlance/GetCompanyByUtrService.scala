@@ -25,11 +25,10 @@ import javax.inject.Inject
 import scala.concurrent.Future
 
 class GetCompanyByUtrService @Inject() (
-                                         connector: GetCompanyByUtrRdsProxyConnector
-                                       ) extends Logging {
+  connector: GetCompanyByUtrRdsProxyConnector
+) extends Logging {
 
-  def getCompanyByUtr(taxRef: Long)(implicit hc: HeaderCarrier
-  ): Future[CompanyByUtr] = {
+  def getCompanyByUtr(taxRef: Long)(implicit hc: HeaderCarrier): Future[CompanyByUtr] = {
     logger.info(
       s"Calling GetCompanyByUtrRdsProxyConnector to retrieve CompanyByUtr"
     )

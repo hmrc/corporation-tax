@@ -27,7 +27,7 @@ import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
-class GetCompanyByUtrController @Inject()(
+class GetCompanyByUtrController @Inject() (
   cc: ControllerComponents,
   auth: IdentifierAction,
   service: GetCompanyByUtrService
