@@ -39,7 +39,7 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
     private val cc: ControllerComponents      = stubControllerComponents()
 
     implicit val ec: ExecutionContext                    = cc.executionContext
-    val fakeRequest: FakeRequest[AnyContentAsEmpty.type] = FakeRequest("GET", "/remove-client-by-utr")
+    val fakeRequest: FakeRequest[AnyContentAsEmpty.type] = FakeRequest("POST", "/remove-client-by-utr")
 
     val removeClientStatusSuccess: RemoveClientStatus = RemoveClientStatus(true, "Removed client by utr")
     val removeClientStatusFailed: RemoveClientStatus  = RemoveClientStatus(false, "Failed to remove client by utr")
@@ -51,7 +51,7 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
 
   }
 
-  "GET /remove-client-by-utr " should {
+  "POST /remove-client-by-utr " should {
 
     "return 200: OK with client removed " in new Fixture {
       when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier], any[ExecutionContext]))
