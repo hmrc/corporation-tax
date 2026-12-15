@@ -40,12 +40,13 @@ class RemoveClientByUtrService @Inject (
     logger.info(s"Calling RemoveClientByUtrService to retrieve RemoveClientStatus")
 
     for {
-      _         <- checkSingleClientStatus(irAgentReference, credentialId, utr)
-      _         <- checkHasClientStatus(irAgentReference, credentialId, utr)
-      messageID <- enqueueHeader()
-      _         <- enqueueClobs(messageID, irAgentReference, utr)
-    } yield RemoveClientStatus(true, "Removed client by utr")
-
+      clientStatusResponse    <- checkSingleClientStatus(irAgentReference, credentialId, utr)
+      hasClientStatusResponse <- checkHasClientStatus(clientStatusResponse, irAgentReference, credentialId, utr)
+      messageID               <- enqueueHeader()
+      enqueueClobsResponse    <- enqueueClobs(messageID, irAgentReference, utr)
+    } yield (clientStatusResponse, hasClientStatusResponse, enqueueClobsResponse) match
+      case (true, true, true) => RemoveClientStatus(true, "Removed client by utr")
+      case (_, _, _)          => RemoveClientStatus(false, "Failed to remove client by utr")
   }
 
   def checkSingleClientStatus(irAgentReference: String, credentialId: String, utr: String)(implicit
@@ -54,11 +55,15 @@ class RemoveClientByUtrService @Inject (
   ): Future[Boolean] =
     getClientByUtrService.getClientByUtr(irAgentReference, credentialId, utr).map(response => response.clientCount == 1)
 
-  def checkHasClientStatus(irAgentReference: String, credentialId: String, utr: String)(implicit
+  def checkHasClientStatus(clientStatus: Boolean, irAgentReference: String, credentialId: String, utr: String)(implicit
     headerCarrier: HeaderCarrier,
     executionContext: ExecutionContext
-  ): Future[Boolean] =
-    hasClientService.hasClient(utr.toLong, irAgentReference, credentialId).map(response => response.status)
+  ): Future[Boolean] = {
+    clientStatus match {
+      case true => hasClientService.hasClient(utr.toLong, irAgentReference, credentialId).map(response => response.status)
+      case false => Future.successful(false)
+    }
+  }
 
   def enqueueHeader()(implicit
     headerCarrier: HeaderCarrier,
