@@ -28,7 +28,7 @@ import play.api.test.Helpers.{contentAsJson, status}
 import play.api.test.{FakeRequest, Helpers}
 import uk.gov.hmrc.corporationtax.controllers.base.SpecBase
 import uk.gov.hmrc.corporationtax.models.manageClient.ChangeClientReferenceResponse
-import uk.gov.hmrc.corporationtax.models.{ClientSizeGreaterThanOne, HasNoClientErrors}
+import uk.gov.hmrc.corporationtax.models.{ClientSizeGreaterThanOneError, HasNoClientErrors}
 import uk.gov.hmrc.corporationtax.services.clientExchangeProxy.SystemException
 import uk.gov.hmrc.corporationtax.services.manageClient.ChangeClientReferenceService
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
@@ -95,7 +95,23 @@ class ChangeClientReferenceControllerSpec extends SpecBase {
       }
 
       "return 409: Conflict when the service returns Left(ClientSizeGreaterThanOne) " in new Setup {
-        val errorResponse: ClientSizeGreaterThanOne = ClientSizeGreaterThanOne("Multiple clients found")
+        val errorResponse: ClientSizeGreaterThanOneError = ClientSizeGreaterThanOneError("Multiple clients found")
+
+        when(mockService.changeClientReference(any(), any(), any(), any())(any[HeaderCarrier]))
+          .thenReturn(Future.successful(Left(errorResponse)))
+
+        val result: Future[Result] = controller.changeClientReference(utr, agentOwnReference)(fakeRequest)
+
+        status(result) shouldBe CONFLICT
+
+        (contentAsJson(result) \ "error")
+          .as[String] shouldBe "Requested response has multiple clients: Multiple clients found"
+
+        verify(mockService, times(1)).changeClientReference(any(), any(), any(), any())(any[HeaderCarrier])
+        verifyNoMoreInteractions(mockService)
+      }
+      "return 409: Conflict when the service returns Left(EmptyClientList) " in new Setup {
+        val errorResponse: ClientSizeGreaterThanOneError = ClientSizeGreaterThanOneError("Multiple clients found")
 
         when(mockService.changeClientReference(any(), any(), any(), any())(any[HeaderCarrier]))
           .thenReturn(Future.successful(Left(errorResponse)))

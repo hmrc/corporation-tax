@@ -21,8 +21,8 @@ import uk.gov.hmrc.corporationtax.models.manageClient.{
   ChangeClientReferenceResponse, EnqueueClobRequest, EnqueueMessageHeaderRequest
 }
 import uk.gov.hmrc.corporationtax.models.{
-  ChangeClientReferenceErrors, ClientReferenceErrors, ClientSizeGreaterThanOne, HasNoClientErrors,
-  InvalidMessageStateError, UnparsableUtrError
+  ChangeClientReferenceErrors, ClientReferenceErrors, ClientSizeGreaterThanOneError, EmptyClientError,
+  HasNoClientErrors, InvalidMessageStateError, UnparsableUtrError
 }
 import uk.gov.hmrc.corporationtax.services.HasClientService
 import uk.gov.hmrc.corporationtax.services.clientExchangeProxy.SystemException
@@ -83,9 +83,12 @@ class ChangeClientReferenceService @Inject() (
             logger.error("Cannot parse the given utr into Long")
             Future.successful(Left(UnparsableUtrError("Client's Utr couldn't be parsed into Long")))
         }
+      } else if (allClientResponse.clientList.isEmpty) {
+        logger.error("Expected only one client but multiple clients were found")
+        Future.successful(Left(EmptyClientError("Client list is empty")))
       } else {
         logger.error("Expected only one client but multiple clients were found")
-        Future.successful(Left(ClientSizeGreaterThanOne("Multiple clients found")))
+        Future.successful(Left(ClientSizeGreaterThanOneError("Multiple clients found")))
       }
     }
 

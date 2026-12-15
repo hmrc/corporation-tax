@@ -26,8 +26,8 @@ import play.api.mvc.ControllerComponents
 import play.api.test.Helpers.stubControllerComponents
 import uk.gov.hmrc.corporationtax.models.manageClient.*
 import uk.gov.hmrc.corporationtax.models.{
-  ChangeClientReferenceErrors, ClientSizeGreaterThanOne, HasClientResponse, HasNoClientErrors, InvalidMessageStateError,
-  UnparsableUtrError
+  ChangeClientReferenceErrors, ClientSizeGreaterThanOneError, EmptyClientError, HasClientResponse, HasNoClientErrors,
+  InvalidMessageStateError, UnparsableUtrError
 }
 import uk.gov.hmrc.corporationtax.services.HasClientService
 import uk.gov.hmrc.corporationtax.services.clientExchangeProxy.SystemException
@@ -145,7 +145,7 @@ class ChangeClientReferenceServiceSpec extends AnyWordSpec with Matchers with Sc
           service.changeClientReference(irAgentReference, credentialId, utr, agentReferenceValue).futureValue
 
         result shouldBe Left(
-          ClientSizeGreaterThanOne("Multiple clients found")
+          ClientSizeGreaterThanOneError("Multiple clients found")
         )
 
         verify(mockClientsByUTRService, times(1)).getClientByUtr(any(), any(), any())(any[HeaderCarrier])
@@ -321,7 +321,26 @@ class ChangeClientReferenceServiceSpec extends AnyWordSpec with Matchers with Sc
         service.callGetClientsByUTR(irAgentReference, credentialId, utr, agentReferenceValue).futureValue
 
       result shouldBe Left(
-        ClientSizeGreaterThanOne("Multiple clients found")
+        ClientSizeGreaterThanOneError("Multiple clients found")
+      )
+
+      verify(mockClientsByUTRService, times(1)).getClientByUtr(any(), any(), any())(any[HeaderCarrier])
+      verifyNoMoreInteractions(mockClientsByUTRService)
+    }
+    "return Left(EmptyClientResponse) when no clients are found" in new Fixture {
+      val emptyClientResponse: AllClients = AllClients(
+        clientCount = 0,
+        clientList = List.empty,
+        clientNameStartChars = List.empty
+      )
+      when(mockClientsByUTRService.getClientByUtr(any(), any(), any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(emptyClientResponse))
+
+      val result: Either[ChangeClientReferenceErrors, ChangeClientReferenceResponse] =
+        service.callGetClientsByUTR(irAgentReference, credentialId, utr, agentReferenceValue).futureValue
+
+      result shouldBe Left(
+        EmptyClientError("Client list is empty")
       )
 
       verify(mockClientsByUTRService, times(1)).getClientByUtr(any(), any(), any())(any[HeaderCarrier])

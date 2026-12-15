@@ -22,8 +22,12 @@ sealed trait ChangeClientReferenceErrors {
 
 sealed trait ClientReferenceErrors extends ChangeClientReferenceErrors
 
-case class ClientSizeGreaterThanOne(value: String) extends ClientReferenceErrors {
+case class ClientSizeGreaterThanOneError(value: String) extends ClientReferenceErrors {
   val message = s"Requested response has multiple clients: $value"
+}
+
+case class EmptyClientError(value: String) extends ClientReferenceErrors {
+  val message = s"Requested response has no clients: $value"
 }
 
 case class HasNoClientErrors(value: String) extends ClientReferenceErrors {
