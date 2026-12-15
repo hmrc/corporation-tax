@@ -18,7 +18,7 @@ package uk.gov.hmrc.corporationtax.services.manageClient
 
 import play.api.Logging
 import uk.gov.hmrc.corporationtax.models.manageClient.{
-  EnqueueClobRequest, EnqueueMessageHeaderRequest, EnqueueMessageHeaderResponse, RemoveClientStatus
+  EnqueueClobRequest, EnqueueMessageHeaderRequest, RemoveClientStatus
 }
 import uk.gov.hmrc.corporationtax.services.HasClientService
 import uk.gov.hmrc.http.HeaderCarrier
@@ -39,29 +39,31 @@ class RemoveClientByUtrService @Inject (
   ): Future[RemoveClientStatus] = {
     logger.info(s"Calling RemoveClientByUtrService to retrieve RemoveClientStatus")
 
-    getClientByUtrService.getClientByUtr(irAgentReference, credentialId, utr).map(getClientByUtrResponse =>
-      if (getClientByUtrResponse.clientCount == 1) {
-        hasClientService.hasClient(utr.toLong, irAgentReference, credentialId).map(hasClientResponse =>
-          if (hasClientResponse.status) {
-            Future.successful(sendEnqueueMessageHeaderRequest(irAgentReference, credentialId, utr))
-          } else {
-            val errorMessage: String = s"Failed to remove client by utr. hasClient status was false"
-            logger.error(errorMessage)
-            RemoveClientStatus(false, errorMessage)
-            throw new RuntimeException(errorMessage)
-          }
-        )
-      } else {
-        val errorMessage: String = s"Failed to remove client by utr. clientCount was not equal to 1"
-        logger.error(errorMessage)
-        RemoveClientStatus(false, errorMessage)
-        throw new RuntimeException(errorMessage)
-      }
-    )
-    Future.successful(RemoveClientStatus(true, "Removed Client"))
+    for {
+      _         <- checkSingleClientStatus(irAgentReference, credentialId, utr)
+      _         <- checkHasClientStatus(irAgentReference, credentialId, utr)
+      messageID <- enqueueHeader()
+      _         <- enqueueClobs(messageID, irAgentReference, utr)
+    } yield RemoveClientStatus(true, "Removed client by utr")
+
   }
 
-  def sendEnqueueMessageHeaderRequest(irAgentReference: String, credentialId: String, utr: String)(implicit headerCarrier: HeaderCarrier, executionContext: ExecutionContext): Future[RemoveClientStatus] = {
+  def checkSingleClientStatus(irAgentReference: String, credentialId: String, utr: String)(implicit
+    headerCarrier: HeaderCarrier,
+    executionContext: ExecutionContext
+  ): Future[Boolean] =
+    getClientByUtrService.getClientByUtr(irAgentReference, credentialId, utr).map(response => response.clientCount == 1)
+
+  def checkHasClientStatus(irAgentReference: String, credentialId: String, utr: String)(implicit
+    headerCarrier: HeaderCarrier,
+    executionContext: ExecutionContext
+  ): Future[Boolean] =
+    hasClientService.hasClient(utr.toLong, irAgentReference, credentialId).map(response => response.status)
+
+  def enqueueHeader()(implicit
+    headerCarrier: HeaderCarrier,
+    executionContext: ExecutionContext
+  ): Future[Long] = {
     val enqueueMessageHeaderRequest: EnqueueMessageHeaderRequest = EnqueueMessageHeaderRequest(
       sender = "Portal",
       queue = "AGTAUTH",
@@ -69,49 +71,45 @@ class RemoveClientByUtrService @Inject (
       correlationId = "",
       filter = "RemoveClient"
     )
-
-    enqueueMessageHeaderService.enqueueMessageHeader(enqueueMessageHeaderRequest).map { response =>
-      val enqueueMessageHeaderResponse = EnqueueMessageHeaderResponse(messageID = response.messageID)
-      logger.info(s"Sent request to Enqueue Message Header")
-
-      val messageIdIn: Int = enqueueMessageHeaderResponse.messageID.toInt
-
-      if (messageIdIn < 0) {
-        val errorMessage: String = s"Failed to remove client by utr. messageId was less than 0"
-        logger.error(errorMessage)
-        RemoveClientStatus(false, errorMessage)
-        throw new RuntimeException(errorMessage)
-      } else {
-        val enqueueClobRequests: List[EnqueueClobRequest] =
-          getListOfClobRequests(messageIdIn, irAgentReference, utr)
-
-        for (enqueueClobRequest <- enqueueClobRequests)
-          enqueueClobService.enqueueClob(enqueueClobRequest).map { clobResponse =>
-            val messageIdOut: Int = clobResponse.messageID
-
-            if (messageIdOut < 0) {
-              val errorMessage: String = s"Failed to remove client by utr. messageIdOut was less than 0"
-              logger.error(errorMessage)
-              throw new RuntimeException(errorMessage)
-            } else if (messageIdOut != messageIdIn) {
-              val errorMessage: String =
-                s"Failed to remove client by utr. messageIdIn did not match messageIdOut"
-              logger.error(errorMessage)
-              throw new RuntimeException(errorMessage)
-            } else {
-              Future.successful(RemoveClientStatus(true, "Removed Client"))
-            }
-          }
-        Future.successful(RemoveClientStatus(true, "Removed Client"))
-      }
-    }
-    Future.successful(RemoveClientStatus(true, "Removed Client"))
+    enqueueMessageHeaderService.enqueueMessageHeader(enqueueMessageHeaderRequest).map(response => response.messageID)
   }
 
-  def getListOfClobRequests(messageIdIn: Int, irAgentReference: String, utr: String): List[EnqueueClobRequest] =
+  def enqueueClobs(messageId: Long, irAgentReference: String, utr: String)(implicit
+    headerCarrier: HeaderCarrier,
+    executionContext: ExecutionContext
+  ): Future[Boolean] =
+    if (messageId < 0) {
+      val errorMessage: String = s"Failed to remove client by utr. messageId was less than 0"
+      logger.error(errorMessage)
+      throw new RuntimeException(errorMessage)
+    } else {
+      val enqueueClobRequests: List[EnqueueClobRequest] =
+        getListOfClobRequests(messageId, irAgentReference, utr)
+
+      for (enqueueClobRequest <- enqueueClobRequests)
+        enqueueClobService.enqueueClob(enqueueClobRequest).map { clobResponse =>
+          val messageIdOut: Int = clobResponse.messageID
+
+          if (messageIdOut < 0) {
+            val errorMessage: String = s"Failed to remove client by utr. messageIdOut was less than 0"
+            logger.error(errorMessage)
+            throw new RuntimeException(errorMessage)
+          } else if (messageIdOut != messageId) {
+            val errorMessage: String =
+              s"Failed to remove client by utr. messageIdIn did not match messageIdOut"
+            logger.error(errorMessage)
+            throw new RuntimeException(errorMessage)
+          } else {
+            Future.successful(true)
+          }
+        }
+      Future.successful(true)
+    }
+
+  def getListOfClobRequests(messageId: Long, irAgentReference: String, utr: String): List[EnqueueClobRequest] =
     List(
       EnqueueClobRequest(
-        messageIdIn = messageIdIn,
+        messageIdIn = messageId.toInt,
         sender = "Portal",
         queue = "AGTAUTH",
         replyQueue = "",
@@ -121,7 +119,7 @@ class RemoveClientByUtrService @Inject (
         clob = irAgentReference
       ),
       EnqueueClobRequest(
-        messageIdIn = messageIdIn,
+        messageIdIn = messageId.toInt,
         sender = "Portal",
         queue = "AGTAUTH",
         replyQueue = "",
@@ -131,7 +129,7 @@ class RemoveClientByUtrService @Inject (
         clob = "CT"
       ),
       EnqueueClobRequest(
-        messageIdIn = messageIdIn,
+        messageIdIn = messageId.toInt,
         sender = "Portal",
         queue = "AGTAUTH",
         replyQueue = "",
