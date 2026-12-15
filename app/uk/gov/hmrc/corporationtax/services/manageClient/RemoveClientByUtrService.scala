@@ -38,8 +38,8 @@ class RemoveClientByUtrService @Inject (
     ec: ExecutionContext
   ): Future[RemoveClientStatus] = {
     logger.info(s"Calling RemoveClientByUtrService to retrieve RemoveClientStatus")
-    
-    getClientByUtrService.getClientByUtr(irAgentReference, credentialId, utr).map(getClientByUtrResponse => 
+
+    getClientByUtrService.getClientByUtr(irAgentReference, credentialId, utr).map(getClientByUtrResponse =>
       if (getClientByUtrResponse.clientCount == 1) {
         hasClientService.hasClient(utr.toLong, irAgentReference, credentialId).map(hasClientResponse =>
           if (hasClientResponse.status) {
@@ -61,7 +61,7 @@ class RemoveClientByUtrService @Inject (
     Future.successful(RemoveClientStatus(true, "Removed Client"))
   }
 
-  def sendEnqueueMessageHeaderRequest(irAgentReference: String, credentialId: String, utr: String): Future[RemoveClientStatus] = {
+  def sendEnqueueMessageHeaderRequest(irAgentReference: String, credentialId: String, utr: String)(implicit headerCarrier: HeaderCarrier, executionContext: ExecutionContext): Future[RemoveClientStatus] = {
     val enqueueMessageHeaderRequest: EnqueueMessageHeaderRequest = EnqueueMessageHeaderRequest(
       sender = "Portal",
       queue = "AGTAUTH",
