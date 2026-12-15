@@ -58,12 +58,12 @@ class RemoveClientByUtrService @Inject (
   def checkHasClientStatus(clientStatus: Boolean, irAgentReference: String, credentialId: String, utr: String)(implicit
     headerCarrier: HeaderCarrier,
     executionContext: ExecutionContext
-  ): Future[Boolean] = {
+  ): Future[Boolean] =
     clientStatus match {
-      case true => hasClientService.hasClient(utr.toLong, irAgentReference, credentialId).map(response => response.status)
+      case true  =>
+        hasClientService.hasClient(utr.toLong, irAgentReference, credentialId).map(response => response.status)
       case false => Future.successful(false)
     }
-  }
 
   def enqueueHeader()(implicit
     headerCarrier: HeaderCarrier,
