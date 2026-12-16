@@ -24,9 +24,9 @@ import org.scalatest.wordspec.AnyWordSpec
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.mvc.ControllerComponents
 import play.api.test.Helpers.stubControllerComponents
-import uk.gov.hmrc.corporationtax.models.HasClientResponse
+import uk.gov.hmrc.corporationtax.models.{HasClientResponse, RemoveClientErrors}
 import uk.gov.hmrc.corporationtax.models.manageClient.{
-  AllClients, ClientList, Enqueue, EnqueueMessageHeaderResponse, RemoveClientStatus
+  AllClients, ClientList, Enqueue, EnqueueMessageHeaderResponse, RemoveClientResponse, RemoveClientStatus
 }
 import uk.gov.hmrc.corporationtax.services.HasClientService
 import uk.gov.hmrc.http.HeaderCarrier
@@ -98,10 +98,10 @@ class RemoveClientByUtrServiceSpec extends AnyWordSpec with Matchers with ScalaF
       when(mockEnqueueClobService.enqueueClob(any())(any[HeaderCarrier]))
         .thenReturn(Future.successful(enqueueResponse))
 
-      val result: RemoveClientStatus =
+      val result: Either[RemoveClientErrors, RemoveClientResponse] =
         removeClientByUtrService.removeClientByUtr(irAgentReference, credentialId, utr).futureValue
 
-      result shouldBe RemoveClientStatus(true, "Removed client by utr")
+      result shouldBe Right(RemoveClientResponse(true))
 
       verify(mockGetClientsByUtrService, times(1)).getClientByUtr(any(), any(), any())(any[HeaderCarrier])
       verify(mockHasClientService, times(1)).hasClient(any(), any(), any())(any[HeaderCarrier])

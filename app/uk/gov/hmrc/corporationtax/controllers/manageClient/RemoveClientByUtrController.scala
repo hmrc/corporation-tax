@@ -20,6 +20,7 @@ import play.api.Logging
 import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
 import uk.gov.hmrc.corporationtax.controllers.actions.IdentifierAction
+import uk.gov.hmrc.corporationtax.models.{ClientSizeGreaterThanOneError, EmptyClientError, HasNoClientErrors}
 import uk.gov.hmrc.corporationtax.services.manageClient.RemoveClientByUtrService
 import uk.gov.hmrc.http.UpstreamErrorResponse
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
@@ -28,11 +29,11 @@ import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
 class RemoveClientByUtrController @Inject() (
-  cc: ControllerComponents,
-  auth: IdentifierAction,
-  service: RemoveClientByUtrService
-)(implicit ec: ExecutionContext)
-    extends BackendController(cc)
+                                              cc: ControllerComponents,
+                                              auth: IdentifierAction,
+                                              service: RemoveClientByUtrService
+                                            )(implicit ec: ExecutionContext)
+  extends BackendController(cc)
     with Logging {
 
   def removeClientByUtr(utr: String): Action[AnyContent] = auth.async { implicit request =>
@@ -41,8 +42,22 @@ class RemoveClientByUtrController @Inject() (
         logger.info("Successfully retrieved agentReference and credentialId")
         service
           .removeClientByUtr(irAgentReference, credentialId, utr)
-          .map { response =>
-            Ok(Json.toJson(response))
+          .map {
+            case Left(error: HasNoClientErrors) =>
+              logger.error(s"Cannot access the client : ${error.message}")
+              Forbidden(Json.obj("error" -> error.message))
+
+            case Left(error: ClientSizeGreaterThanOneError) =>
+              logger.error(s"Multiple clients found: ${error.message}")
+              Conflict(Json.obj("error" -> error.message))
+
+            case Left(error: EmptyClientError) =>
+              logger.error(s"No clients found: ${error.message}")
+              Conflict(Json.obj("error" -> error.message))
+
+            case Right(value) =>
+              logger.info(s"Client removed successfully")
+              Ok(Json.toJson(value))
           }
           .recover {
             case u: UpstreamErrorResponse =>
