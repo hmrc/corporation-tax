@@ -26,7 +26,8 @@ import play.api.mvc.{AnyContentAsEmpty, ControllerComponents, Result}
 import play.api.test.Helpers.*
 import play.api.test.{FakeRequest, Helpers}
 import uk.gov.hmrc.corporationtax.controllers.base.SpecBase
-import uk.gov.hmrc.corporationtax.models.manageClient.RemoveClientStatus
+import uk.gov.hmrc.corporationtax.models.{ClientSizeGreaterThanOneError, RemoveClientErrors, EmptyClientError, HasNoClientErrors}
+import uk.gov.hmrc.corporationtax.models.manageClient.{RemoveClientResponse, RemoveClientStatus}
 import uk.gov.hmrc.corporationtax.services.manageClient.RemoveClientByUtrService
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 
@@ -46,6 +47,11 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
     val removeClientStatusExceptionMessage: String    = "Failed to remove client. messageId was less than 0."
     val noResponse: RemoveClientStatus                = RemoveClientStatus(false, "")
 
+    val removeEitherClientStatusSuccess: Either[RemoveClientErrors, RemoveClientResponse] = Right(RemoveClientResponse(true))
+    val removeEitherClientStatusFailedTooMany: Either[ClientSizeGreaterThanOneError, RemoveClientResponse] = Left(ClientSizeGreaterThanOneError("100"))
+    val removeEitherClientStatusEmptyClient: Either[EmptyClientError, RemoveClientResponse] = Left(EmptyClientError("100"))
+    val removeEitherClientStatusHasNoClient: Either[HasNoClientErrors, RemoveClientResponse] = Left(HasNoClientErrors("100"))
+
     val controller = new RemoveClientByUtrController(cc, fakeIdentifierAction, mockService)
     val utr        = "HX7373"
 
@@ -55,24 +61,47 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
 
     "return 200: OK with client removed " in new Fixture {
       when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(removeClientStatusSuccess))
+        .thenReturn(Future.successful(removeEitherClientStatusSuccess))
 
       val result: Future[Result] = controller.removeClientByUtr(utr)(fakeRequest)
       status(result) shouldBe Status.OK
 
-      contentAsJson(result) shouldBe Json.toJson(RemoveClientStatus(true, "Removed client by utr"))
+      contentAsJson(result) shouldBe Json.toJson(RemoveClientResponse(true))
 
       verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier])
     }
-    "return 200: Failed to remove client " in new Fixture {
+    "return error: Failed to remove client, too many clients" in new Fixture {
 
       when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier]))
-        .thenReturn(Future.successful(removeClientStatusFailed))
+        .thenReturn(Future.successful(removeEitherClientStatusFailedTooMany))
 
       val result: Future[Result] = controller.removeClientByUtr(utr)(fakeRequest)
-      status(result) shouldBe Status.OK
 
-      contentAsJson(result) shouldBe Json.toJson(RemoveClientStatus(false, "Failed to remove client by utr"))
+      contentAsJson(result) shouldBe Json.toJson(Left(removeEitherClientStatusFailedTooMany))
+
+      verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier])
+    }
+
+    "return error: Failed to remove client, empty client" in new Fixture {
+
+      when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(removeEitherClientStatusEmptyClient))
+
+      val result: Future[Result] = controller.removeClientByUtr(utr)(fakeRequest)
+
+      contentAsJson(result) shouldBe Json.toJson("message: { \"Boom\" }")
+
+      verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier])
+    }
+
+    "return error: Failed to remove client, has no client" in new Fixture {
+
+      when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(removeEitherClientStatusHasNoClient))
+
+      val result: Future[Result] = controller.removeClientByUtr(utr)(fakeRequest)
+
+      contentAsJson(result) shouldBe Json.toJson("message: { \"Boom\" }")
 
       verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier])
     }
