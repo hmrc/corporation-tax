@@ -17,11 +17,11 @@
 package uk.gov.hmrc.corporationtax.services.manageClient
 import play.api.Logging
 import uk.gov.hmrc.corporationtax.models.manageClient.{
-  RemoveClientResponse, EnqueueClobRequest, EnqueueMessageHeaderRequest
+  EnqueueClobRequest, EnqueueMessageHeaderRequest, RemoveClientResponse
 }
 import uk.gov.hmrc.corporationtax.models.{
-  RemoveClientError, RemoveClientErrors, ClientSizeGreaterThanOneError, EmptyClientError,
-  HasNoClientErrors, InvalidMessageStateError, UnparsableUtrError
+  ClientSizeGreaterThanOneError, EmptyClientError, HasNoClientErrors, InvalidMessageStateError, RemoveClientError,
+  RemoveClientErrors, UnparsableUtrError
 }
 import uk.gov.hmrc.corporationtax.services.HasClientService
 import uk.gov.hmrc.corporationtax.services.clientExchangeProxy.SystemException
@@ -31,15 +31,13 @@ import uk.gov.hmrc.http.HeaderCarrier
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
-
-
 class RemoveClientByUtrService @Inject() (
-                                           clientsByUTRService: GetClientsByUtrService,
-                                           hasClientService: HasClientService,
-                                           enqueueMessageHeaderService: EnqueueMessageHeaderService,
-                                           enqueueClobService: EnqueueClobService
-                                         )(implicit ec: ExecutionContext)
-  extends Logging {
+  clientsByUTRService: GetClientsByUtrService,
+  hasClientService: HasClientService,
+  enqueueMessageHeaderService: EnqueueMessageHeaderService,
+  enqueueClobService: EnqueueClobService
+)(implicit ec: ExecutionContext)
+    extends Logging {
 
   private val enqueueMessageHeaderRequestObject = EnqueueMessageHeaderRequest(
     sender = "Portal",
@@ -50,16 +48,16 @@ class RemoveClientByUtrService @Inject() (
   )
 
   def removeClientByUtr(
-                         irAgentReference: String,
-                         credentialID: String,
-                         utr: String
-                       )(implicit hc: HeaderCarrier): Future[Either[RemoveClientErrors, RemoveClientResponse]] =
+    irAgentReference: String,
+    credentialID: String,
+    utr: String
+  )(implicit hc: HeaderCarrier): Future[Either[RemoveClientErrors, RemoveClientResponse]] =
     callGetClientsByUTR(irAgentReference, credentialID, utr).flatMap {
       case Left(error: InvalidMessageStateError) =>
         Future.failed(SystemException(s"Invalid messageId: ${error.message}"))
       case Left(error: UnparsableUtrError)       =>
         Future.failed(new IllegalStateException("UTR couldn't be parsed from GetClientsByUTR response"))
-      case Left(error: RemoveClientErrors)    =>
+      case Left(error: RemoveClientErrors)       =>
         Future.successful(Left(error))
       case Right(response)                       =>
         logger.info("ClientReference changed successfully")
@@ -67,10 +65,10 @@ class RemoveClientByUtrService @Inject() (
     }
 
   private[manageClient] def callGetClientsByUTR(
-                                                 irAgentReference: String,
-                                                 credentialID: String,
-                                                 utr: String
-                                               )(implicit hc: HeaderCarrier): Future[Either[RemoveClientError, RemoveClientResponse]] =
+    irAgentReference: String,
+    credentialID: String,
+    utr: String
+  )(implicit hc: HeaderCarrier): Future[Either[RemoveClientError, RemoveClientResponse]] =
     clientsByUTRService.getClientByUtr(irAgentReference, credentialID, utr).flatMap { allClientResponse =>
       if (allClientResponse.clientList.size == 1) {
         val clientUTR = allClientResponse.clientList.head.utr
@@ -92,10 +90,10 @@ class RemoveClientByUtrService @Inject() (
     }
 
   private[manageClient] def callHasClient(
-                                           utr: Long,
-                                           irAgentReference: String,
-                                           credentialId: String
-                                         )(implicit hc: HeaderCarrier): Future[Either[RemoveClientError, RemoveClientResponse]] =
+    utr: Long,
+    irAgentReference: String,
+    credentialId: String
+  )(implicit hc: HeaderCarrier): Future[Either[RemoveClientError, RemoveClientResponse]] =
     hasClientService.hasClient(utr, irAgentReference, credentialId).flatMap { hasClientResponse =>
       if (hasClientResponse.status) {
         logger.info(s"Invoking EnqueueMessageHeaderService")
@@ -107,7 +105,7 @@ class RemoveClientByUtrService @Inject() (
     }
 
   private[manageClient] def callEnqueueMessageHeaderService(utr: String, irAgentReference: String)(implicit
-                                                                                                   hc: HeaderCarrier
+    hc: HeaderCarrier
   ): Future[Either[RemoveClientError, RemoveClientResponse]] =
     enqueueMessageHeaderService.enqueueMessageHeader(enqueueMessageHeaderRequestObject).flatMap {
       enqueueMessageHeaderResponse =>
@@ -121,10 +119,10 @@ class RemoveClientByUtrService @Inject() (
     }
 
   private[manageClient] def callEnqueueClobService(
-                                                    messageIdIn: Long,
-                                                    irAgentReference: String,
-                                                    utr: String
-                                                  )(implicit hc: HeaderCarrier): Future[Either[RemoveClientError, RemoveClientResponse]] =
+    messageIdIn: Long,
+    irAgentReference: String,
+    utr: String
+  )(implicit hc: HeaderCarrier): Future[Either[RemoveClientError, RemoveClientResponse]] =
     logger.info("Invoking EnqueueClob service using PrimaryKnownFact key")
     enqueueClob(messageIdIn, "IRAgentID", irAgentReference).flatMap {
       case Left(error) => Future.successful(Left(error))
@@ -139,7 +137,7 @@ class RemoveClientByUtrService @Inject() (
     }
 
   private[manageClient] def enqueueClob(messageIdIn: Long, key: String, value: String)(implicit
-                                                                                       hc: HeaderCarrier
+    hc: HeaderCarrier
   ): Future[Either[RemoveClientError, RemoveClientResponse]] =
     enqueueClobService.enqueueClob(constructEnqueueClobRequestObject(messageIdIn.toInt, key, value)).map { response =>
       if (response.messageID < 0 || messageIdIn != response.messageID) {
@@ -153,10 +151,10 @@ class RemoveClientByUtrService @Inject() (
     }
 
   private[manageClient] def constructEnqueueClobRequestObject(
-                                                               messageId: Int,
-                                                               requestKey: String,
-                                                               requestValue: String
-                                                             ): EnqueueClobRequest =
+    messageId: Int,
+    requestKey: String,
+    requestValue: String
+  ): EnqueueClobRequest =
     EnqueueClobRequest(
       messageIdIn = messageId,
       sender = "Portal",
