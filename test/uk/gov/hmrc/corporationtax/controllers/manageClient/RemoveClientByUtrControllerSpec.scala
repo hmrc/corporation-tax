@@ -48,9 +48,9 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
     val noResponse: RemoveClientStatus                = RemoveClientStatus(false, "")
 
     val removeEitherClientStatusSuccess: Either[RemoveClientErrors, RemoveClientResponse] = Right(RemoveClientResponse(true))
-    val removeEitherClientStatusFailedTooMany: Either[ClientSizeGreaterThanOneError, RemoveClientResponse] = Left(ClientSizeGreaterThanOneError("100"))
-    val removeEitherClientStatusEmptyClient: Either[EmptyClientError, RemoveClientResponse] = Left(EmptyClientError("100"))
-    val removeEitherClientStatusHasNoClient: Either[HasNoClientErrors, RemoveClientResponse] = Left(HasNoClientErrors("100"))
+    val removeEitherClientStatusFailedTooMany: Either[ClientSizeGreaterThanOneError, RemoveClientResponse] = Left(ClientSizeGreaterThanOneError("Multiple clients found"))
+    val removeEitherClientStatusEmptyClient: Either[EmptyClientError, RemoveClientResponse] = Left(EmptyClientError("No clients found"))
+    val removeEitherClientStatusHasNoClient: Either[HasNoClientErrors, RemoveClientResponse] = Left(HasNoClientErrors("No clients found"))
 
     val controller = new RemoveClientByUtrController(cc, fakeIdentifierAction, mockService)
     val utr        = "HX7373"
@@ -70,38 +70,42 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
 
       verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier])
     }
-    "return error: Failed to remove client, too many clients" in new Fixture {
+    "return 409: Failed to remove client, multiple clients found" in new Fixture {
 
       when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier]))
         .thenReturn(Future.successful(removeEitherClientStatusFailedTooMany))
 
       val result: Future[Result] = controller.removeClientByUtr(utr)(fakeRequest)
 
-      contentAsJson(result) shouldBe Json.toJson(Left(removeEitherClientStatusFailedTooMany))
+      status(result) shouldBe CONFLICT
+
+      (contentAsJson(result) \ "error").as[String] shouldBe "Requested response has multiple clients: Multiple clients found"
 
       verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier])
     }
 
-    "return error: Failed to remove client, empty client" in new Fixture {
-
+    "return 409: Failed to remove client, empty client" in new Fixture {
       when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier]))
         .thenReturn(Future.successful(removeEitherClientStatusEmptyClient))
 
       val result: Future[Result] = controller.removeClientByUtr(utr)(fakeRequest)
 
-      contentAsJson(result) shouldBe Json.toJson("message: { \"Boom\" }")
+      status(result) shouldBe CONFLICT
+
+      (contentAsJson(result) \ "error").as[String] shouldBe "Requested response has no clients: No clients found"
 
       verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier])
     }
 
-    "return error: Failed to remove client, has no client" in new Fixture {
-
+    "return 403: Failed to remove client, has no clients" in new Fixture {
       when(mockService.removeClientByUtr(any(), any(), any())(any[HeaderCarrier]))
         .thenReturn(Future.successful(removeEitherClientStatusHasNoClient))
 
       val result: Future[Result] = controller.removeClientByUtr(utr)(fakeRequest)
 
-      contentAsJson(result) shouldBe Json.toJson("message: { \"Boom\" }")
+      status(result) shouldBe FORBIDDEN
+
+      (contentAsJson(result) \ "error").as[String] shouldBe "Requested Client is not accessible: No clients found"
 
       verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier])
     }
@@ -130,6 +134,7 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
 
       verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier])
     }
+
     "return 400: BAD_REQUEST when IRAgentReference has not been provided" in new Fixture {
       override val controller: RemoveClientByUtrController =
         new RemoveClientByUtrController(cc, fakeIdentifierActionWithoutAgentReference, mockService)
