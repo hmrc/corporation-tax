@@ -42,8 +42,15 @@ class RemoveClientByUtrService @Inject (
     for {
       clientStatusResponse    <- checkSingleClientStatus(irAgentReference, credentialId, utr)
       hasClientStatusResponse <- checkHasClientStatus(clientStatusResponse, irAgentReference, credentialId, utr)
-      messageID               <- enqueueHeader()
-      enqueueClobsResponse    <- enqueueClobs(messageID, irAgentReference, utr)
+      enqueueClobsResponse    <-
+        if (clientStatusResponse && hasClientStatusResponse) {
+          for {
+            messageId <- enqueueHeader()
+            response  <- enqueueClobs(messageId, irAgentReference, utr)
+          } yield response
+        } else {
+          Future.successful(false)
+        }
     } yield (clientStatusResponse, hasClientStatusResponse, enqueueClobsResponse) match
       case (true, true, true) => RemoveClientStatus(true, "Removed client by utr")
       case (_, _, _)          => RemoveClientStatus(false, "Failed to remove client by utr")
@@ -84,35 +91,44 @@ class RemoveClientByUtrService @Inject (
     executionContext: ExecutionContext
   ): Future[Boolean] =
     if (messageId < 0) {
-      val errorMessage: String = s"Failed to remove client by utr. messageId was less than 0"
+      val errorMessage = "Failed to remove client by utr. Invalid messageId"
       logger.error(errorMessage)
-      throw new RuntimeException(errorMessage)
+      throw new IllegalStateException(errorMessage)
     } else {
       val enqueueClobRequests: List[EnqueueClobRequest] =
         getListOfClobRequests(messageId, irAgentReference, utr)
 
-      for (enqueueClobRequest <- enqueueClobRequests)
+      val responses = enqueueClobRequests.map { enqueueClobRequest =>
         enqueueClobService.enqueueClob(enqueueClobRequest).map { clobResponse =>
           val messageIdOut: Int = clobResponse.messageID
 
           if (messageIdOut < 0) {
-            val errorMessage: String = s"Failed to remove client by utr. messageIdOut was less than 0"
+            val errorMessage = "Failed to remove client by utr. messageIdOut was less than 0"
             logger.error(errorMessage)
-            throw new RuntimeException(errorMessage)
+            throw new IllegalStateException(errorMessage)
           } else if (messageIdOut != messageId) {
-            val errorMessage: String =
-              s"Failed to remove client by utr. messageIdIn did not match messageIdOut"
+            val errorMessage = "Failed to remove client by utr. messageIdIn did not match messageIdOut"
             logger.error(errorMessage)
-            throw new RuntimeException(errorMessage)
+            throw new IllegalStateException(errorMessage)
           } else {
-            Future.successful(true)
+            true
           }
         }
-      Future.successful(true)
+      }
+
+      Future.sequence(responses).map(_ => true)
     }
 
-  def getListOfClobRequests(messageId: Long, irAgentReference: String, utr: String): List[EnqueueClobRequest] =
+  def getListOfClobRequests(
+    messageId: Long,
+    irAgentReference: String,
+    utr: String
+  ): List[EnqueueClobRequest] =
     List(
+      "IRAgentID" -> irAgentReference,
+      "Service"   -> "CT",
+      "UTR"       -> utr
+    ).map { case (key, value) =>
       EnqueueClobRequest(
         messageIdIn = messageId.toInt,
         sender = "Portal",
@@ -120,28 +136,8 @@ class RemoveClientByUtrService @Inject (
         replyQueue = "",
         correlationId = "",
         filter = "RemoveClient",
-        key = "IRAgentID",
-        clob = irAgentReference
-      ),
-      EnqueueClobRequest(
-        messageIdIn = messageId.toInt,
-        sender = "Portal",
-        queue = "AGTAUTH",
-        replyQueue = "",
-        correlationId = "",
-        filter = "RemoveClient",
-        key = "Service",
-        clob = "CT"
-      ),
-      EnqueueClobRequest(
-        messageIdIn = messageId.toInt,
-        sender = "Portal",
-        queue = "AGTAUTH",
-        replyQueue = "",
-        correlationId = "",
-        filter = "RemoveClient",
-        key = "UTR",
-        clob = utr
+        key = key,
+        clob = value
       )
-    )
+    }
 }
