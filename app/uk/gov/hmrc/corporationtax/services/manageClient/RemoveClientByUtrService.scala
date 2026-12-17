@@ -144,7 +144,7 @@ class RemoveClientByUtrService @Inject() (
         logger.error(s"MessageIdOut is negative or messageIdIn and messageIdOut are not equal")
         Left(InvalidMessageStateError("messageIdIn and messageIdOut are not equal or messageIdOut is negative"))
       } else {
-        logger.info(s"Client Reference changed successfully")
+        logger.info(s"Client Reference removed successfully")
         Right(RemoveClientResponse(changeStatus = true))
       }
 
