@@ -26,7 +26,9 @@ import play.api.mvc.{AnyContentAsEmpty, ControllerComponents, Result}
 import play.api.test.Helpers.*
 import play.api.test.{FakeRequest, Helpers}
 import uk.gov.hmrc.corporationtax.controllers.base.SpecBase
-import uk.gov.hmrc.corporationtax.models.{ClientSizeGreaterThanOneError, RemoveClientErrors, EmptyClientError, HasNoClientErrors}
+import uk.gov.hmrc.corporationtax.models.{
+  ClientSizeGreaterThanOneError, EmptyClientError, HasNoClientErrors, RemoveClientErrors
+}
 import uk.gov.hmrc.corporationtax.models.manageClient.{RemoveClientResponse, RemoveClientStatus}
 import uk.gov.hmrc.corporationtax.services.manageClient.RemoveClientByUtrService
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
@@ -47,10 +49,18 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
     val removeClientStatusExceptionMessage: String    = "Failed to remove client. messageId was less than 0."
     val noResponse: RemoveClientStatus                = RemoveClientStatus(false, "")
 
-    val removeEitherClientStatusSuccess: Either[RemoveClientErrors, RemoveClientResponse] = Right(RemoveClientResponse(true))
-    val removeEitherClientStatusFailedTooMany: Either[ClientSizeGreaterThanOneError, RemoveClientResponse] = Left(ClientSizeGreaterThanOneError("Multiple clients found"))
-    val removeEitherClientStatusEmptyClient: Either[EmptyClientError, RemoveClientResponse] = Left(EmptyClientError("No clients found"))
-    val removeEitherClientStatusHasNoClient: Either[HasNoClientErrors, RemoveClientResponse] = Left(HasNoClientErrors("No clients found"))
+    val removeEitherClientStatusSuccess: Either[RemoveClientErrors, RemoveClientResponse]                  = Right(
+      RemoveClientResponse(true)
+    )
+    val removeEitherClientStatusFailedTooMany: Either[ClientSizeGreaterThanOneError, RemoveClientResponse] = Left(
+      ClientSizeGreaterThanOneError("Multiple clients found")
+    )
+    val removeEitherClientStatusEmptyClient: Either[EmptyClientError, RemoveClientResponse]                = Left(
+      EmptyClientError("No clients found")
+    )
+    val removeEitherClientStatusHasNoClient: Either[HasNoClientErrors, RemoveClientResponse]               = Left(
+      HasNoClientErrors("No clients found")
+    )
 
     val controller = new RemoveClientByUtrController(cc, fakeIdentifierAction, mockService)
     val utr        = "HX7373"
@@ -79,7 +89,8 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
 
       status(result) shouldBe CONFLICT
 
-      (contentAsJson(result) \ "error").as[String] shouldBe "Requested response has multiple clients: Multiple clients found"
+      (contentAsJson(result) \ "error")
+        .as[String] shouldBe "Requested response has multiple clients: Multiple clients found"
 
       verify(mockService).removeClientByUtr(any(), any(), any())(any[HeaderCarrier])
     }
