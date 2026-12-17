@@ -26,7 +26,7 @@ import play.api.mvc.ControllerComponents
 import play.api.test.Helpers.stubControllerComponents
 import uk.gov.hmrc.corporationtax.models.{HasClientResponse, RemoveClientErrors}
 import uk.gov.hmrc.corporationtax.models.manageClient.{
-  AllClients, ClientList, Enqueue, EnqueueMessageHeaderResponse, RemoveClientResponse, RemoveClientStatus
+  AllClients, ClientList, Enqueue, EnqueueMessageHeaderResponse, RemoveClientResponse
 }
 import uk.gov.hmrc.corporationtax.services.HasClientService
 import uk.gov.hmrc.http.HeaderCarrier
@@ -53,8 +53,6 @@ class RemoveClientByUtrServiceSpec extends AnyWordSpec with Matchers with ScalaF
       mockEnqueueClobService
     )
 
-    val removeClientStatusSuccess: RemoveClientStatus         = RemoveClientStatus(true, "Removed client by utr")
-    val removeClientStatusFailed: RemoveClientStatus          = RemoveClientStatus(false, "Failed to remove client by utr")
     val removeClientStatusExceptionMessage: String            = "Failed to remove client. messageId was less than 0."
     val removeClientStatusClientCountExceptionMessage: String =
       "Failed to remove client. Either clientCount was not equal to 1 or it did not have any clients."

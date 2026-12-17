@@ -27,9 +27,9 @@ import play.api.test.Helpers.*
 import play.api.test.{FakeRequest, Helpers}
 import uk.gov.hmrc.corporationtax.controllers.base.SpecBase
 import uk.gov.hmrc.corporationtax.models.{
-  ClientSizeGreaterThanOneError, EmptyClientError, HasNoClientErrors, RemoveClientErrors
+  ClientSizeGreaterThanOneError, EmptyClientError, HasNoClientErrors, RemoveClientErrors, InvalidMessageStateError
 }
-import uk.gov.hmrc.corporationtax.models.manageClient.{RemoveClientResponse, RemoveClientStatus}
+import uk.gov.hmrc.corporationtax.models.manageClient.{RemoveClientResponse}
 import uk.gov.hmrc.corporationtax.services.manageClient.RemoveClientByUtrService
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 
@@ -44,10 +44,10 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
     implicit val ec: ExecutionContext                    = cc.executionContext
     val fakeRequest: FakeRequest[AnyContentAsEmpty.type] = FakeRequest("POST", "/remove-client-by-utr")
 
-    val removeClientStatusSuccess: RemoveClientStatus = RemoveClientStatus(true, "Removed client by utr")
-    val removeClientStatusFailed: RemoveClientStatus  = RemoveClientStatus(false, "Failed to remove client by utr")
     val removeClientStatusExceptionMessage: String    = "Failed to remove client. messageId was less than 0."
-    val noResponse: RemoveClientStatus                = RemoveClientStatus(false, "")
+    val noResponse: Either[InvalidMessageStateError, RemoveClientResponse]  =  Left(
+      InvalidMessageStateError("Bad Request")
+    )
 
     val removeEitherClientStatusSuccess: Either[RemoveClientErrors, RemoveClientResponse]                  = Right(
       RemoveClientResponse(true)
