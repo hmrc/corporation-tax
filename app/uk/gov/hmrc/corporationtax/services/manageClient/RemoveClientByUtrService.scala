@@ -60,7 +60,7 @@ class RemoveClientByUtrService @Inject() (
       case Left(error: RemoveClientErrors)       =>
         Future.successful(Left(error))
       case Right(response)                       =>
-        logger.info("ClientReference changed successfully")
+        logger.info("Client removed successfully")
         Future.successful(Right(response))
     }
 
@@ -144,7 +144,7 @@ class RemoveClientByUtrService @Inject() (
         logger.error(s"MessageIdOut is negative or messageIdIn and messageIdOut are not equal")
         Left(InvalidMessageStateError("messageIdIn and messageIdOut are not equal or messageIdOut is negative"))
       } else {
-        logger.info(s"Client Reference removed successfully")
+        logger.info(s"Client removed successfully")
         Right(RemoveClientResponse(changeStatus = true))
       }
 
