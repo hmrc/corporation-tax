@@ -59,7 +59,7 @@ class AuthenticatedIdentifierAction @Inject() (
               .find(_.key == agentEnrollment)
               .exists(e => permittedEnrollmentStates.contains(e.state.toLowerCase())) =>
           logger.info(s"Authorisation requested as Agent")
-          val irAgentReference = AuthenticatedIdentifierAction.getAgentEnrolments(allEnrolments)
+          val irAgentReference = AuthenticatedIdentifierAction.getAgentEnrolments(allEnrolments).filter(_.trim.nonEmpty)
           block(IdentifierRequest(request, credId, irAgentReference, Agent))
 
         case _ ~ _ ~ _ ~ _ ~ _ =>
