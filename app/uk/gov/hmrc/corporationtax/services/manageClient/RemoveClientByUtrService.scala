@@ -20,8 +20,8 @@ import uk.gov.hmrc.corporationtax.models.manageClient.{
   EnqueueClobRequest, EnqueueMessageHeaderRequest, RemoveClientResponse
 }
 import uk.gov.hmrc.corporationtax.models.{
-  ClientSizeGreaterThanOneError, EmptyClientError, HasNoClientErrors, InvalidMessageStateError, RemoveClientError,
-  RemoveClientErrors, UnparsableUtrError
+  RemoveClientEmptyError, RemoveClientError, RemoveClientErrors, RemoveClientInvalidMessageStateError,
+  RemoveClientSizeGreaterThanOneError, RemoveClientUnauthorisedErrors, RemoveClientUnparsableUtrError
 }
 import uk.gov.hmrc.corporationtax.services.HasClientService
 import uk.gov.hmrc.corporationtax.services.clientExchangeProxy.SystemException
@@ -53,13 +53,13 @@ class RemoveClientByUtrService @Inject() (
     utr: String
   )(implicit hc: HeaderCarrier): Future[Either[RemoveClientErrors, RemoveClientResponse]] =
     callGetClientsByUTR(irAgentReference, credentialID, utr).flatMap {
-      case Left(error: InvalidMessageStateError) =>
+      case Left(error: RemoveClientInvalidMessageStateError) =>
         Future.failed(SystemException(s"Invalid messageId: ${error.message}"))
-      case Left(error: UnparsableUtrError)       =>
+      case Left(error: RemoveClientUnparsableUtrError)       =>
         Future.failed(new IllegalStateException("UTR couldn't be parsed from GetClientsByUTR response"))
-      case Left(error: RemoveClientErrors)       =>
+      case Left(error: RemoveClientErrors)                   =>
         Future.successful(Left(error))
-      case Right(response)                       =>
+      case Right(response)                                   =>
         logger.info("Client removed successfully")
         Future.successful(Right(response))
     }
@@ -78,14 +78,14 @@ class RemoveClientByUtrService @Inject() (
             callHasClient(utr, irAgentReference, credentialID)
           case None      =>
             logger.error("Cannot parse the given utr into Long")
-            Future.successful(Left(UnparsableUtrError("Client's Utr couldn't be parsed into Long")))
+            Future.successful(Left(RemoveClientUnparsableUtrError("Client's Utr couldn't be parsed into Long")))
         }
       } else if (allClientResponse.clientList.isEmpty) {
         logger.error("Expected only one client but multiple clients were found")
-        Future.successful(Left(EmptyClientError("Client list is empty")))
+        Future.successful(Left(RemoveClientEmptyError("Client list is empty")))
       } else {
         logger.error("Expected only one client but multiple clients were found")
-        Future.successful(Left(ClientSizeGreaterThanOneError("Multiple clients found")))
+        Future.successful(Left(RemoveClientSizeGreaterThanOneError("Multiple clients found")))
       }
     }
 
@@ -100,7 +100,7 @@ class RemoveClientByUtrService @Inject() (
         callEnqueueMessageHeaderService(utr.toString, irAgentReference)
       } else {
         logger.error(s"Requested client is not found")
-        Future.successful(Left(HasNoClientErrors("Cannot find the requested client")))
+        Future.successful(Left(RemoveClientUnauthorisedErrors("Cannot find the requested client")))
       }
     }
 
@@ -111,7 +111,7 @@ class RemoveClientByUtrService @Inject() (
       enqueueMessageHeaderResponse =>
         if (enqueueMessageHeaderResponse.messageID < zeroValue) {
           logger.error(s"Message id is negative")
-          Future.successful(Left(InvalidMessageStateError("messageIdOut is negative")))
+          Future.successful(Left(RemoveClientInvalidMessageStateError("messageIdOut is negative")))
         } else {
           callEnqueueClobService(enqueueMessageHeaderResponse.messageID, irAgentReference, utr)
         }
@@ -142,7 +142,9 @@ class RemoveClientByUtrService @Inject() (
     enqueueClobService.enqueueClob(constructEnqueueClobRequestObject(messageIdIn.toInt, key, value)).map { response =>
       if (response.messageID < 0 || messageIdIn != response.messageID) {
         logger.error(s"MessageIdOut is negative or messageIdIn and messageIdOut are not equal")
-        Left(InvalidMessageStateError("messageIdIn and messageIdOut are not equal or messageIdOut is negative"))
+        Left(
+          RemoveClientInvalidMessageStateError("messageIdIn and messageIdOut are not equal or messageIdOut is negative")
+        )
       } else {
         logger.info(s"Client removed successfully")
         Right(RemoveClientResponse(changeStatus = true))

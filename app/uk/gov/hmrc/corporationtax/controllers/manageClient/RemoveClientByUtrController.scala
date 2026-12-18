@@ -20,7 +20,9 @@ import play.api.Logging
 import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
 import uk.gov.hmrc.corporationtax.controllers.actions.IdentifierAction
-import uk.gov.hmrc.corporationtax.models.{ClientSizeGreaterThanOneError, EmptyClientError, HasNoClientErrors}
+import uk.gov.hmrc.corporationtax.models.{
+  RemoveClientEmptyError, RemoveClientSizeGreaterThanOneError, RemoveClientUnauthorisedErrors
+}
 import uk.gov.hmrc.corporationtax.services.manageClient.RemoveClientByUtrService
 import uk.gov.hmrc.http.UpstreamErrorResponse
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
@@ -43,15 +45,15 @@ class RemoveClientByUtrController @Inject() (
         service
           .removeClientByUtr(irAgentReference, credentialId, utr)
           .map {
-            case Left(error: HasNoClientErrors) =>
+            case Left(error: RemoveClientUnauthorisedErrors) =>
               logger.error(s"Cannot access the client : ${error.message}")
               Forbidden(Json.obj("error" -> error.message))
 
-            case Left(error: ClientSizeGreaterThanOneError) =>
+            case Left(error: RemoveClientSizeGreaterThanOneError) =>
               logger.error(s"Multiple clients found: ${error.message}")
               Conflict(Json.obj("error" -> error.message))
 
-            case Left(error: EmptyClientError) =>
+            case Left(error: RemoveClientEmptyError) =>
               logger.error(s"No clients found: ${error.message}")
               Conflict(Json.obj("error" -> error.message))
 

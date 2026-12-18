@@ -22,25 +22,25 @@ sealed trait RemoveClientError {
 
 sealed trait RemoveClientErrors extends RemoveClientError
 
-case class ClientSizeGreaterThanOneError(value: String) extends RemoveClientErrors {
+case class RemoveClientSizeGreaterThanOneError(value: String) extends RemoveClientErrors {
   val message = s"Requested response has multiple clients: $value"
 }
 
-case class EmptyClientError(value: String) extends RemoveClientErrors {
+case class RemoveClientEmptyError(value: String) extends RemoveClientErrors {
   val message = s"Requested response has no clients: $value"
 }
 
-case class HasNoClientErrors(value: String) extends RemoveClientErrors {
+case class RemoveClientUnauthorisedErrors(value: String) extends RemoveClientErrors {
   val message = s"Requested Client is not accessible: $value"
 }
 
 //These errors are converted into Future.failed in the service
-sealed trait RemoveClientErrorInternalErrors extends RemoveClientError
+sealed trait RemoveClientInternalErrors extends RemoveClientError
 
-case class UnparsableUtrError(value: String) extends RemoveClientErrorInternalErrors {
+case class RemoveClientUnparsableUtrError(value: String) extends RemoveClientInternalErrors {
   val message = s"The given UTR cannot be parsed into Long: $value"
 }
 
-case class InvalidMessageStateError(value: String) extends RemoveClientErrorInternalErrors {
+case class RemoveClientInvalidMessageStateError(value: String) extends RemoveClientInternalErrors {
   val message = s"Invalid state for messageId: $value"
 }
