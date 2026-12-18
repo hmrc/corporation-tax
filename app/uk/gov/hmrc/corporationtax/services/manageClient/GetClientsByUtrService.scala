@@ -32,7 +32,7 @@ class GetClientsByUtrService @Inject() (
     hc: HeaderCarrier
   ): Future[AllClients] = {
     logger.info(
-      s"Calling GetClientByUtrRdsProxyConnector to retrieve AllClients: utr:$utr"
+      s"Calling GetClientByUtrRdsProxyConnector to retrieve AllClients"
     )
     connector
       .getClientByUtr(irAgentReference, credentialId, utr)
