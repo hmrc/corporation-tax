@@ -66,3 +66,6 @@ POST       /change-client-reference/:utr/:agentReference                        
 # Overarching Routes
 POST       /enqueue-message-header                                              uk.gov.hmrc.corporationtax.controllers.manageClient.EnqueueMessageHeaderController.enqueueMessageHeader()
 POST       /enqueue-long                                                        uk.gov.hmrc.corporationtax.controllers.overarching.EnqueueLongController.postEnqueueLong()
+
+# At A Glance Routes
+GET        /company-by-tax-reference/:taxRef                                    uk.gov.hmrc.corporationtax.controllers.atAGlance.GetCompanyByUtrController.getCompanyByUtr(taxRef: Long)
