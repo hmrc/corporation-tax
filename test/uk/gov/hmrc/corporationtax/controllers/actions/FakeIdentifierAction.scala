@@ -28,7 +28,7 @@ class FakeIdentifierAction(bodyParsers: PlayBodyParsers, irAgentReference: Optio
 
   /** Stub credential identifier for tests */
   private val FakeCredentialId: String      = "fake-credential-id"
-  private val fakeAgentCode: Option[String] = None
+  val fakeAgentCode: Option[String] = Some("fake-agent-code")
   private val AffinityGroup: AffinityGroup  = Organisation
 
   override def invokeBlock[A](request: Request[A], block: IdentifierRequest[A] => Future[Result]): Future[Result] =
