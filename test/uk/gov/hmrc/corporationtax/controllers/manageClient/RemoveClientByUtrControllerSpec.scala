@@ -26,15 +26,11 @@ import play.api.test.Helpers.*
 import play.api.test.FakeRequest
 import uk.gov.hmrc.corporationtax.controllers.base.SpecBase
 import uk.gov.hmrc.corporationtax.models.{
-  RemoveClientEmptyError, RemoveClientErrors, RemoveClientInvalidMessageStateError,
-  RemoveClientSizeGreaterThanOneError, RemoveClientUnauthorisedErrors
+  RemoveClientEmptyError, RemoveClientErrors, RemoveClientInvalidMessageStateError, RemoveClientSizeGreaterThanOneError,
+  RemoveClientUnauthorisedErrors
 }
-import uk.gov.hmrc.corporationtax.models.manageClient.{
-  RemoveClientResponse, RemoveClientTrackingStatus
-}
-import uk.gov.hmrc.corporationtax.services.manageClient.{
-  RemoveClientByUtrService, RemoveClientTrackingService
-}
+import uk.gov.hmrc.corporationtax.models.manageClient.{RemoveClientResponse, RemoveClientTrackingStatus}
+import uk.gov.hmrc.corporationtax.services.manageClient.{RemoveClientByUtrService, RemoveClientTrackingService}
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -49,7 +45,7 @@ class RemoveClientByUtrControllerSpec extends SpecBase {
 
     val cc: ControllerComponents = stubControllerComponents()
 
-    implicit val ec: ExecutionContext = cc.executionContext
+    implicit val ec: ExecutionContext                    = cc.executionContext
     val fakeRequest: FakeRequest[AnyContentAsEmpty.type] =
       FakeRequest("POST", "/remove-client-by-utr")
 

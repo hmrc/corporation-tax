@@ -23,10 +23,7 @@ import uk.gov.hmrc.corporationtax.controllers.actions.IdentifierAction
 import uk.gov.hmrc.corporationtax.models.{
   RemoveClientEmptyError, RemoveClientSizeGreaterThanOneError, RemoveClientUnauthorisedErrors
 }
-import uk.gov.hmrc.corporationtax.services.manageClient.{
-  RemoveClientByUtrService,
-  RemoveClientTrackingService
-}
+import uk.gov.hmrc.corporationtax.services.manageClient.{RemoveClientByUtrService, RemoveClientTrackingService}
 import uk.gov.hmrc.http.UpstreamErrorResponse
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 
@@ -45,8 +42,7 @@ class RemoveClientByUtrController @Inject() (
   def removeClientByUtr(utr: String): Action[AnyContent] = auth.async { implicit request =>
     (request.irAgentReference, request.credentialId, request.agentCode) match {
       case (Some(irAgentReference), credentialId, Some(agentCode))
-        if agentCode.trim.nonEmpty && credentialId.trim.nonEmpty =>
-
+          if agentCode.trim.nonEmpty && credentialId.trim.nonEmpty =>
         logger.info("Successfully retrieved agentReference, credentialId and agentCode")
 
         service

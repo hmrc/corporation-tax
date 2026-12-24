@@ -19,7 +19,7 @@ package uk.gov.hmrc.corporationtax.services.manageClient
 import play.api.Logging
 import uk.gov.hmrc.corporationtax.services.overarching.EnqueueLongService
 import uk.gov.hmrc.corporationtax.models.manageClient.{
-   EnqueueClobRequest, EnqueueMessageHeaderRequest, RemoveClientTrackingStatus
+  EnqueueClobRequest, EnqueueMessageHeaderRequest, RemoveClientTrackingStatus
 }
 import play.api.libs.json.*
 import uk.gov.hmrc.corporationtax.models.overarching.EnqueueLongRequest
@@ -99,30 +99,30 @@ class RemoveClientTrackingService @Inject() (
     }
 
   private def enqueueClobRequests(
-                                   requests: Seq[EnqueueClobRequest]
-                                 )(implicit hc: HeaderCarrier): Future[Unit] =
-    requests.foldLeft(Future.successful(())) {
-      (previous, request) =>
-        previous.flatMap { _ =>
-          enqueueClobService.enqueueClob(request).map { response =>
-            if (!validateMessageId(
+    requests: Seq[EnqueueClobRequest]
+  )(implicit hc: HeaderCarrier): Future[Unit] =
+    requests.foldLeft(Future.successful(())) { (previous, request) =>
+      previous.flatMap { _ =>
+        enqueueClobService.enqueueClob(request).map { response =>
+          if (
+            !validateMessageId(
               request.messageIdIn,
               response.messageID
-            )) {
-              throw SystemException(
-                "MessageId could not be validated for Enqueue Clob responses"
-              )
-            }
+            )
+          ) {
+            throw SystemException(
+              "MessageId could not be validated for Enqueue Clob responses"
+            )
           }
         }
+      }
     }
 
-  
   def removeClientTracking(
-                            agentCode: String,
-                            utr: String,
-                            credentialId: String
-                          )(implicit hc: HeaderCarrier): Future[RemoveClientTrackingStatus] = {
+    agentCode: String,
+    utr: String,
+    credentialId: String
+  )(implicit hc: HeaderCarrier): Future[RemoveClientTrackingStatus] = {
 
     logger.info("Calling services for remove client tracking")
 
@@ -138,8 +138,8 @@ class RemoveClientTrackingService @Inject() (
           Future.successful(headerResponse.messageID)
 
       _ <- enqueueClobRequests(
-        buildClobRequest(messageId, agentCode, utr, credentialId)
-      )
+             buildClobRequest(messageId, agentCode, utr, credentialId)
+           )
 
       longRequest = buildLongRequest(messageId)
 
@@ -147,10 +147,12 @@ class RemoveClientTrackingService @Inject() (
         enqueueLongService.postEnqueueLong(longRequest)
 
       result <-
-        if (validateMessageId(
-          longRequest.messageIdIn,
-          longResponse.messageID
-        ))
+        if (
+          validateMessageId(
+            longRequest.messageIdIn,
+            longResponse.messageID
+          )
+        )
           Future.successful(RemoveClientTrackingStatus(true))
         else
           Future.failed(
