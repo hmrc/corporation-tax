@@ -51,7 +51,7 @@ class ClientsByNameControllerSpec extends AnyWordSpec with Matchers with AllClie
         request: Request[A],
         block: IdentifierRequest[A] => Future[Result]
       ): Future[Result] =
-        block(IdentifierRequest(request, "fakeCredId", None, AffinityGroup.Agent))
+        block(IdentifierRequest(request, "fakeCredId", None, None, AffinityGroup.Agent))
     }
 
     val controller =

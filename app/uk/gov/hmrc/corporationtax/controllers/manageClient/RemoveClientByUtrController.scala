@@ -23,7 +23,7 @@ import uk.gov.hmrc.corporationtax.controllers.actions.IdentifierAction
 import uk.gov.hmrc.corporationtax.models.{
   RemoveClientEmptyError, RemoveClientSizeGreaterThanOneError, RemoveClientUnauthorisedErrors
 }
-import uk.gov.hmrc.corporationtax.services.manageClient.RemoveClientByUtrService
+import uk.gov.hmrc.corporationtax.services.manageClient.{RemoveClientByUtrService, RemoveClientTrackingService}
 import uk.gov.hmrc.http.UpstreamErrorResponse
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 
@@ -33,53 +33,64 @@ import scala.concurrent.{ExecutionContext, Future}
 class RemoveClientByUtrController @Inject() (
   cc: ControllerComponents,
   auth: IdentifierAction,
-  service: RemoveClientByUtrService
+  service: RemoveClientByUtrService,
+  removeClientTrackingService: RemoveClientTrackingService
 )(implicit ec: ExecutionContext)
     extends BackendController(cc)
     with Logging {
 
   def removeClientByUtr(utr: String): Action[AnyContent] = auth.async { implicit request =>
-    (request.irAgentReference, request.credentialId) match {
-      case (Some(irAgentReference), credentialId) =>
-        logger.info("Successfully retrieved agentReference and credentialId")
+    (request.irAgentReference, request.credentialId, request.agentCode) match {
+      case (Some(irAgentReference), credentialId, Some(agentCode))
+          if agentCode.trim.nonEmpty && credentialId.trim.nonEmpty =>
+        logger.info("Successfully retrieved agentReference, credentialId and agentCode")
+
         service
           .removeClientByUtr(irAgentReference, credentialId, utr)
-          .map {
+          .flatMap {
             case Left(error: RemoveClientUnauthorisedErrors) =>
               logger.error(s"Cannot access the client : ${error.message}")
-              Forbidden(Json.obj("error" -> error.message))
+              Future.successful(Forbidden(Json.obj("error" -> error.message)))
 
             case Left(error: RemoveClientSizeGreaterThanOneError) =>
               logger.error(s"Multiple clients found: ${error.message}")
-              Conflict(Json.obj("error" -> error.message))
+              Future.successful(Conflict(Json.obj("error" -> error.message)))
 
             case Left(error: RemoveClientEmptyError) =>
               logger.error(s"No clients found: ${error.message}")
-              Conflict(Json.obj("error" -> error.message))
+              Future.successful(Conflict(Json.obj("error" -> error.message)))
+
+            case Right(value) if value.changeStatus =>
+              logger.info("Client removal request successful")
+              removeClientTrackingService
+                .removeClientTracking(agentCode, utr, credentialId)
+                .map { _ =>
+                  logger.info("Client removal tracking successful")
+                  Ok(Json.toJson(value))
+                }
 
             case Right(value) =>
-              logger.info(s"Client removed successfully")
-              Ok(Json.toJson(value))
+              Future.successful(Ok(Json.toJson(value)))
           }
           .recover {
             case u: UpstreamErrorResponse =>
               logger.error("Error response from Upstream", u)
               Status(u.statusCode)(Json.obj("message" -> u.message))
-            case t: Throwable             =>
-              logger.error("Error while removing client", t)
+
+            case t: Throwable =>
+              logger.error("Error while removing or tracking client", t)
               InternalServerError(Json.obj("error" -> "Failed to remove client"))
           }
-      case _                                      =>
-        logger.info("Failed to retrieve agentReference or credentialId")
+
+      case _ =>
+        logger.info("Failed to retrieve agentReference, credentialId or agentCode")
         Future.successful(
           BadRequest(
             Json.obj(
-              "message" -> "Request could not be processed: the IR agent reference and/or credential ID is missing from the authenticated session"
+              "message" -> "Request could not be processed: the IR agent reference, credential ID and/or agent code is missing from the authenticated request"
             )
           )
         )
-
     }
-
   }
 }
